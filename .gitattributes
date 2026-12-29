@@ -3,6 +3,9 @@
 ###############################################################################
 * text=auto
 
+# Shell scripts run with bash, also on the Windows CI runner, so they keep LF there.
+*.sh text eol=lf
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #

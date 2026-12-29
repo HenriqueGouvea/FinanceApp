@@ -13,6 +13,13 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
+    - name: Check version bump
+      if: github.event_name == 'pull_request'
+      shell: bash
+      run: |
+        git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+        bash .github/scripts/check-version-bump.sh "origin/${{ github.base_ref }}"
+
     - name: Setup .NET 10
       uses: actions/setup-dotnet@v4
       with:

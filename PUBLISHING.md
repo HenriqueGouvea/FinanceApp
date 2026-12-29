@@ -114,8 +114,9 @@ What to do before release, and what to watch:
 - **Signing.** Create an upload key (`keytool`), keep it outside the repo (password manager + GitHub secrets),
   and enrol in Play App Signing (mandatory for new apps). Losing the upload key can be fixed with Google's
   support; losing an app signing key can't, which is why Google holds it.
-- **Versioning.** `ApplicationVersion` (the Android `versionCode`) must grow with every upload: set it from the
-  CI run number. `ApplicationDisplayVersion` follows `1.0.0`.
+- **Versioning.** `ApplicationVersion` (the Android `versionCode`) must grow with every upload. Every pull request
+  bumps it in the csproj, along with the last number of `ApplicationDisplayVersion` (0.0.1, 0.0.2, …); see
+  "Versioning" in CLAUDE.md.
 - **Release workflow.** A GitHub Actions workflow, run on a `v*` tag, that builds a signed AAB
   (`dotnet publish -f net10.0-android -c Release`) and uploads it to the internal testing track
   (Play Developer API, e.g. with `fastlane supply`).

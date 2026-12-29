@@ -1,6 +1,6 @@
 name: Release (Android)
 
-# Pushing a v* tag (e.g. v1.0.0) builds a signed AAB and uploads it to Google Play's internal testing track.
+# Pushing a v* tag (e.g. v0.0.2, the csproj's version) builds a signed AAB and uploads it to Google Play's internal testing track.
 # Running it by hand only builds the signed AAB and keeps it as an artifact: Play's API can't upload the first
 # build of a new app, so that one is uploaded in Play Console (see RELEASING.md).
 on:
@@ -23,24 +23,21 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    # versionCode must grow with every upload: the run number does, plus an optional offset
-    # (repository variable VERSION_CODE_OFFSET) in case this workflow is ever renamed and its count restarts.
-    - name: Compute version
+    # The version comes from the csproj, which every pull request bumps (see "Versioning" in CLAUDE.md), so the
+    # versionCode grows with every merge, as Play requires. A tag must name the csproj's version.
+    - name: Read version
       id: version
-      env:
-        OFFSET: ${{ vars.VERSION_CODE_OFFSET || '0' }}
       run: |
-        code=$(( ${{ github.run_number }} + OFFSET ))
-        echo "code=$code" >> "$GITHUB_OUTPUT"
-        if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
-          name="${GITHUB_REF_NAME#v}"
-          if [[ ! "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Tag $GITHUB_REF_NAME must look like v1.2.3"
-            exit 1
-          fi
-          echo "name=$name" >> "$GITHUB_OUTPUT"
+        csproj=FinanceApp/FinanceApp.csproj
+        name=$(sed -n 's:.*<ApplicationDisplayVersion>\(.*\)</ApplicationDisplayVersion>.*:\1:p' "$csproj" | head -n 1)
+        code=$(sed -n 's:.*<ApplicationVersion>\(.*\)</ApplicationVersion>.*:\1:p' "$csproj" | head -n 1)
+        if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$name" ]]; then
+          echo "::error::Tag $GITHUB_REF_NAME doesn't match the csproj's version $name: tag the commit with v$name"
+          exit 1
         fi
-        echo "versionCode $code, versionName ${name:-from the csproj}"
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+        echo "name=$name" >> "$GITHUB_OUTPUT"
+        echo "versionCode $code, versionName $name"
 
     - name: Check signing secrets
       env:
@@ -82,19 +79,16 @@ jobs:
         ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        VERSION_NAME: ${{ steps.version.outputs.name }}
       run: |
         args=(
           FinanceApp/FinanceApp.csproj -f net10.0-android -c Release -o artifacts/release
           -p:AndroidPackageFormats=aab
-          -p:ApplicationVersion=${{ steps.version.outputs.code }}
           -p:AndroidKeyStore=true
           -p:AndroidSigningKeyStore="$RUNNER_TEMP/upload.keystore"
           -p:AndroidSigningKeyAlias="$KEY_ALIAS"
           -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD
           -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD
         )
-        if [[ -n "$VERSION_NAME" ]]; then args+=(-p:ApplicationDisplayVersion="$VERSION_NAME"); fi
         dotnet publish "${args[@]}"
 
     - name: Remove upload key
