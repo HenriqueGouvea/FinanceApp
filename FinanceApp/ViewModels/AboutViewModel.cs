@@ -35,7 +35,7 @@ public partial class AboutViewModel : ObservableObject
     }
 
     /// <summary>
-    /// "Versão 1.0.0 (12)": the version name and, in parentheses, the build number Google Play counts.
+    /// "Versão 0.0.2 (2)": the version name and, in parentheses, the build number Google Play counts.
     /// </summary>
     public string VersionText => $"Versão {_appInfo.VersionString} ({_appInfo.BuildString})";
 

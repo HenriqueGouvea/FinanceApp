@@ -169,7 +169,7 @@ This mirrors `release.yml`, on a macOS runner:
    `dotnet publish FinanceApp/FinanceApp.csproj -f net10.0-ios -c Release -p:RuntimeIdentifier=ios-arm64 -p:ArchiveOnBuild=true -p:CodesignKey="Apple Distribution: …" -p:CodesignProvision="…"`.
    `ApplicationDisplayVersion` becomes the version users see (`CFBundleShortVersionString`), as on Android, and
    `ApplicationVersion` the build number (`CFBundleVersion`). The build number must grow with every upload of a
-   version, so the run number works, as it does for `versionCode`.
+   version, and every pull request bumps it, as it does the `versionCode`.
 4. **Upload to TestFlight** with an **App Store Connect API key** (Users and Access > Integrations: an issuer id, a
    key id and a `.p8` file, as GitHub secrets), using `xcrun altool --upload-app` or fastlane `pilot`. Like the Play
    service account in `release.yml`, it uploads only. The release to the App Store stays a manual click.

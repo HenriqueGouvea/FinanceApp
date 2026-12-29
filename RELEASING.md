@@ -9,11 +9,12 @@ The pipeline is `.github/workflows/release.yml`:
 
 | Trigger | What it does |
 |---|---|
-| Push a tag `v1.2.3` | Builds a signed AAB (`versionName` 1.2.3) and uploads it to the **internal testing** track. |
+| Push a tag `v0.0.5` | Builds a signed AAB and uploads it to the **internal testing** track. The tag must be the csproj's version. |
 | "Run workflow" by hand (Actions tab) | Builds the signed AAB only, kept as the `mensal-aab-<code>` artifact for 30 days. |
 
-The `versionCode` is the workflow's run number (plus the optional `VERSION_CODE_OFFSET` variable), so it grows
-with every run, as Play requires. Release builds use profiled AOT (the default; see PUBLISHING.md P5).
+The version is the csproj's: `ApplicationDisplayVersion` (e.g. 0.0.5, what users see) and `ApplicationVersion`
+(e.g. 5, the `versionCode`). Every pull request bumps both ("Versioning" in CLAUDE.md), so the `versionCode` grows
+with every merge, as Play requires. Each upload needs a new `versionCode`: to release again, merge a PR first. Release builds use profiled AOT (the default; see PUBLISHING.md P5).
 
 ## One-time setup
 
@@ -97,8 +98,9 @@ in for 14 days in a row** before applying for production.
 
 ## Releasing a version
 
-1. Bump `ApplicationDisplayVersion` in the csproj if you want local builds to show it (the tag wins in CI).
-2. On an up-to-date `master`: `git tag v1.0.0 && git push origin v1.0.0`.
+1. On an up-to-date `master`, read the version in `FinanceApp/FinanceApp.csproj` (`ApplicationDisplayVersion`,
+   e.g. 0.0.5). Every merged PR has already bumped it, so there is nothing to change.
+2. Tag that commit with it: `git tag v0.0.5 && git push origin v0.0.5`. A tag that doesn't match fails the workflow.
 3. Watch "Release (Android)" in the Actions tab.
 4. Until the app passes its first review, Play only accepts **draft** releases, so the upload lands as a draft
    in Internal testing: open it in Play Console and roll it out. After the first review, set the repository
@@ -115,4 +117,3 @@ in for 14 days in a row** before applying for production.
 | `ANDROID_KEY_PASSWORD` | secret | Key password |
 | `PLAY_SERVICE_ACCOUNT_JSON` | secret | Service account JSON key for the Play Developer API (tags only) |
 | `PLAY_RELEASE_STATUS` | variable | `draft` (default) until the first review, then `completed` |
-| `VERSION_CODE_OFFSET` | variable | Added to the run number, if the workflow is ever renamed and its count restarts |
