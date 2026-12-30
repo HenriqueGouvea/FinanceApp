@@ -49,6 +49,7 @@ public class MainPageObject
     private static readonly By PartialPaymentAction = AppSession.AutomationId("PartialPaymentEntryAction");
     private static readonly By PagerDot = AppSession.AutomationId("PagerDot");
     private static readonly By MonthTitleButton = AppSession.AutomationId("MonthTitleButton");
+    private static readonly By HoldHint = AppSession.AutomationId("HoldHintTitleLabel");
     private static readonly By SummaryBar = AppSession.AutomationId("SummaryBar");
     private static readonly By GoToCurrentMonthButton = AppSession.AutomationId("GoToCurrentMonthButton");
     private static readonly By PreviousMonthButton = AppSession.AutomationId("PreviousMonthButton");
@@ -284,6 +285,24 @@ public class MainPageObject
         WaitForActionsHidden();
         return this;
     }
+
+    /// <summary>
+    /// Long-presses the entry and taps "Pagar"/"Receber" on one the app must ask about first: the amount of an
+    /// estimated entry, or the account of an entry without one.
+    /// </summary>
+    public PayEntryPopupObject OpenPay(string description)
+    {
+        RevealActions(description);
+        TapRevealedAction(MarkPaidAction);
+        return new PayEntryPopupObject(_session).WaitUntilOpen();
+    }
+
+    /// <summary>
+    /// The "Segure um lançamento" card, only shown to tests that ask for it (see <see cref="E2ETestBase"/>).
+    /// </summary>
+    public bool IsHoldHintVisible => _session.IsVisible(HoldHint);
+
+    public int EntryTop(string description) => _session.WaitForVisible(EntryByDescription(description)).Location.Y;
 
     /// <summary>
     /// Long-presses the entry and taps "Pendente", then waits for the paid indicator to disappear.

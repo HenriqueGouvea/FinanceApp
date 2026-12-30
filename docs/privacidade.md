@@ -6,7 +6,7 @@ permalink: /privacidade/
 
 # Política de privacidade do Mensal
 
-<p class="updated">Última atualização: 9 de novembro de 2026</p>
+<p class="updated">Última atualização: 30 de dezembro de 2026</p>
 
 Esta política explica quais dados o app **Mensal** guarda, onde eles ficam e o que você pode fazer com eles. Ela vale
 para o app Mensal para Android, distribuído pelo Google Play.
@@ -25,7 +25,7 @@ ou sobre seus dados, escreva para [henriquegouvea90@gmail.com](mailto:henriquego
 O Mensal guarda, num banco de dados dentro da área privada do app no seu celular, apenas o que você mesmo registra:
 
 - **Lançamentos:** receitas e despesas, com descrição, valor, data, recorrência, vencimento, categoria e os pagamentos
-  feitos (inclusive os parciais).
+  feitos (inclusive os parciais), com a conta, o vale ou o cartão de crédito que você escolher para cada um.
 - **Contas, vales e cartões de crédito:** os nomes que você der, os saldos e limites que você informar, o dia de
   vencimento da fatura e a conta que paga cada fatura. O Mensal **não** pede nem guarda número de cartão, agência,
   número de conta, senha de banco ou qualquer dado de acesso a bancos.

@@ -4,6 +4,7 @@
              xmlns:vm="clr-namespace:FinanceApp.ViewModels"
              xmlns:models="clr-namespace:FinanceApp.Models"
              xmlns:converters="clr-namespace:FinanceApp.Converters"
+             xmlns:controls="clr-namespace:FinanceApp.Controls"
              xmlns:behaviors="clr-namespace:FinanceApp.Behaviors"
              x:Class="FinanceApp.Views.AddEntryPage"
              x:DataType="vm:AddEntryViewModel"
@@ -167,69 +168,18 @@
                 </Grid>
             </VerticalStackLayout>
 
-            <!-- Partial payment for the month the entry was opened from (e.g. supermarket spent so far) -->
-            <VerticalStackLayout Spacing="0" IsVisible="{Binding ShowsPaidAmount}">
-                <Label AutomationId="PaidAmountLabel"
-                       Text="{Binding PaidAmountLabel}"
-                       Style="{StaticResource FieldCaption}" />
-                <Entry AutomationId="PaidAmountEntry"
-                       Placeholder="{Binding PaidAmountLabel}"
-                       Keyboard="Numeric">
-                    <Entry.Behaviors>
-                        <behaviors:CurrencyMaskBehavior Value="{Binding PaidAmount}" />
-                    </Entry.Behaviors>
-                </Entry>
-
-                <!-- Partial payments recorded this month; a deleted one is only removed on save -->
-                <VerticalStackLayout Spacing="0" Margin="0,10,0,0" IsVisible="{Binding HasPayments}">
-                    <Label AutomationId="PaymentsHeaderLabel" Text="{Binding PaymentsHeader}" Style="{StaticResource FieldCaption}" />
-                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Payments}">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="vm:PaymentItem">
-                                <Grid AutomationId="PaymentRow" ColumnDefinitions="Auto, *, Auto, 36" ColumnSpacing="8">
-                                    <Label Grid.Column="0"
-                                           AutomationId="PaymentDateLabel"
-                                           Text="{Binding Date, StringFormat='{0:dd/MM}'}"
-                                           FontSize="13"
-                                           VerticalOptions="Center" />
-                                    <Label Grid.Column="1"
-                                           AutomationId="PaymentDescriptionLabel"
-                                           Text="{Binding Description}"
-                                           FontSize="13"
-                                           LineBreakMode="TailTruncation"
-                                           VerticalOptions="Center"
-                                           IsVisible="{Binding HasDescription}" />
-                                    <Label Grid.Column="2"
-                                           AutomationId="PaymentAmountLabel"
-                                           Text="{Binding Amount, Converter={x:Static converters:MoneyConverter.Instance}}"
-                                           FontSize="13"
-                                           FontAttributes="Bold"
-                                           VerticalOptions="Center" />
-                                    <Button Grid.Column="3"
-                                            AutomationId="DeletePaymentButton"
-                                            Text="✕"
-                                            FontSize="14"
-                                            Padding="0"
-                                            HeightRequest="36"
-                                            BackgroundColor="Transparent"
-                                            TextColor="{StaticResource Outcome}"
-                                            Command="{Binding DeletePaymentCommand, Source={RelativeSource AncestorType={x:Type vm:AddEntryViewModel}}, x:DataType=vm:AddEntryViewModel}"
-                                            CommandParameter="{Binding .}" />
-                                </Grid>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </VerticalStackLayout>
-                </VerticalStackLayout>
-            </VerticalStackLayout>
-
             <!-- Account, card or voucher the entry is paid with ("Pago com") or received in ("Recebido em"); it comes first since a credit card decides the due date; hidden while there are none to pick -->
             <VerticalStackLayout Spacing="0" IsVisible="{Binding HasPaymentSources}">
                 <Label AutomationId="PaymentSourcePickerLabel" Text="{Binding PaymentSourceLabel}" Style="{StaticResource FieldCaption}" />
                 <Picker AutomationId="PaymentSourcePicker"
                         Title="{Binding PaymentSourceLabel}"
-                        ItemsSource="{Binding PaymentSources}"
+                        ItemsSource="{Binding PaymentSourceOptions}"
                         ItemDisplayBinding="{Binding Name, x:DataType=models:PaymentSource}"
-                        SelectedItem="{Binding SelectedPaymentSource}" />
+                        SelectedItem="{Binding SelectedPaymentSourceOption}" />
+                <Label AutomationId="ChooseSourceLaterHintLabel"
+                       Text="{Binding ChooseSourceLaterHint}"
+                       Style="{StaticResource Hint}"
+                       IsVisible="{Binding ShowsChooseSourceLaterHint}" />
             </VerticalStackLayout>
 
             <!-- Due day, repeated every month for recurrent and installment entries; outcomes paid with a credit card fall due with its bill -->
@@ -251,7 +201,7 @@
 
             <!-- Several categories can be picked: the first one picked is the main one (the row's icon) -->
             <VerticalStackLayout Spacing="4">
-                <Label Text="Categorias" Style="{StaticResource FieldCaption}" />
+                <Label Text="Categorias (escolha uma ou mais)" Style="{StaticResource FieldCaption}" />
                 <FlexLayout AutomationId="CategoryChips"
                             Wrap="Wrap"
                             BindableLayout.ItemsSource="{Binding Categories}">
@@ -306,6 +256,108 @@
                    Text="Com um cartão de crédito em “Pago com”, o vencimento passa a ser o da fatura e “Valor estimado” e “Pagamento parcial” somem."
                    Style="{StaticResource Hint}"
                    IsVisible="{Binding ShowsCreditCardChoiceHint}" />
+
+            <!-- What was paid in the month the entry was opened from. Everything above is about the entry in general, so this
+                 gets its own tinted card at the end, with its title, progress and records together -->
+            <Border AutomationId="MonthPaymentsSection"
+                    Style="{StaticResource Card}"
+                    BackgroundColor="{StaticResource BillTint}"
+                    Margin="0,8,0,0"
+                    Padding="14,12"
+                    IsVisible="{Binding ShowsMonthPayments}">
+                <VerticalStackLayout Spacing="10">
+                    <Label AutomationId="PaymentsHeaderLabel"
+                           Text="{Binding PaymentsHeader}"
+                           Style="{StaticResource RowTitle}"
+                           FontSize="16"
+                           TextColor="{StaticResource Primary}" />
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label AutomationId="PaymentsProgressLabel" FontSize="13" TextColor="{StaticResource Ink}">
+                            <Label.Text>
+                                <MultiBinding StringFormat="{}{0} de {1}">
+                                    <Binding Path="PaidAmount" Converter="{x:Static converters:MoneyConverter.Instance}" />
+                                    <Binding Path="Amount" Converter="{x:Static converters:MoneyConverter.Instance}" />
+                                </MultiBinding>
+                            </Label.Text>
+                        </Label>
+                        <controls:PaymentProgressBar HeightRequest="6"
+                                                     PaidAmount="{Binding PaidAmount}"
+                                                     PlannedAmount="{Binding Amount}"
+                                                     FillColor="{StaticResource Partial}"
+                                                     OverflowColor="{StaticResource Outcome}"
+                                                     TrackColor="{StaticResource LineStrong}" />
+                    </VerticalStackLayout>
+
+                    <!-- Partial payments recorded this month; a deleted one is only removed on save -->
+                    <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Payments}" IsVisible="{Binding HasPayments}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PaymentItem">
+                                <Border BackgroundColor="{StaticResource CardBackground}" StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="10,2,2,2">
+                                    <Grid AutomationId="PaymentRow" ColumnDefinitions="Auto, *, Auto, 36" ColumnSpacing="8" MinimumHeightRequest="44">
+                                        <Label Grid.Column="0"
+                                               AutomationId="PaymentDateLabel"
+                                               Text="{Binding Date, StringFormat='{0:dd/MM}'}"
+                                               FontSize="13"
+                                               TextColor="{StaticResource Muted}"
+                                               VerticalOptions="Center" />
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                            <Label AutomationId="PaymentDescriptionLabel"
+                                                   Text="{Binding Description}"
+                                                   FontSize="13"
+                                                   LineBreakMode="TailTruncation"
+                                                   IsVisible="{Binding HasDescription}" />
+                                            <Label AutomationId="PaymentSourceLabel"
+                                                   Text="{Binding SourceLabel}"
+                                                   FontSize="12"
+                                                   TextColor="{StaticResource Muted}"
+                                                   LineBreakMode="TailTruncation"
+                                                   IsVisible="{Binding HasSource}" />
+                                        </VerticalStackLayout>
+                                        <Label Grid.Column="2"
+                                               AutomationId="PaymentAmountLabel"
+                                               Text="{Binding Amount, Converter={x:Static converters:MoneyConverter.Instance}}"
+                                               FontSize="13"
+                                               FontAttributes="Bold"
+                                               VerticalOptions="Center" />
+                                        <Button Grid.Column="3"
+                                                AutomationId="DeletePaymentButton"
+                                                Text="✕"
+                                                FontSize="14"
+                                                Padding="0"
+                                                HeightRequest="36"
+                                                BackgroundColor="Transparent"
+                                                TextColor="{StaticResource Outcome}"
+                                                Command="{Binding DeletePaymentCommand, Source={RelativeSource AncestorType={x:Type vm:AddEntryViewModel}}, x:DataType=vm:AddEntryViewModel}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+
+                    <!-- Settled with "Pagar": the account picked for it (or for the rest, after partial payments) -->
+                    <Label AutomationId="SettlementNoteLabel"
+                           Text="{Binding SettlementNote}"
+                           FontSize="13"
+                           IsVisible="{Binding HasSettlementNote}" />
+                    <Label AutomationId="NoPaymentsHintLabel"
+                           Text="{Binding NoPaymentsHint}"
+                           Style="{StaticResource Hint}"
+                           IsVisible="{Binding ShowsNoPaymentsHint}" />
+
+                    <VerticalStackLayout Spacing="0" IsVisible="{Binding ShowsPaidAmount}">
+                        <Label AutomationId="PaidAmountLabel" Text="{Binding PaidAmountLabel}" Style="{StaticResource FieldCaption}" />
+                        <Entry AutomationId="PaidAmountEntry"
+                               Placeholder="{Binding PaidAmountLabel}"
+                               Keyboard="Numeric">
+                            <Entry.Behaviors>
+                                <behaviors:CurrencyMaskBehavior Value="{Binding PaidAmount}" />
+                            </Entry.Behaviors>
+                        </Entry>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
 
             <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,6,0,0">
                 <Button Grid.Column="0" AutomationId="CancelEntryButton" Text="Cancelar" Style="{StaticResource SecondaryButton}" Clicked="OnBackClicked" />

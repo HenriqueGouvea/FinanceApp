@@ -11,23 +11,27 @@ namespace FinanceApp.Tests.ViewModels;
 public class PartialPaymentViewModelTests
 {
     private readonly IFinanceService _service;
+    private readonly IPaymentSourceService _sources = Substitute.For<IPaymentSourceService>();
     private readonly PartialPaymentViewModel _vm;
 
+    private static readonly PaymentSource Checking = new() { Id = 1, Name = "Itaú" };
+    private static readonly PaymentSource Card = new() { Id = 2, Name = "Nubank", Type = PaymentSourceType.CreditCard };
     private static readonly DateTime June = new(2026, 6, 1, 0, 0, 0, DateTimeKind.Local);
     private static readonly DateTime JuneTenth = new(2026, 6, 10, 0, 0, 0, DateTimeKind.Local);
 
     public PartialPaymentViewModelTests()
     {
         _service = Substitute.For<IFinanceService>();
-        _vm = new PartialPaymentViewModel(_service, new WriteGuard(Substitute.For<IAlertService>(), NullLogger<WriteGuard>.Instance));
+        _sources.GetAllAsync().Returns([]);
+        _vm = new PartialPaymentViewModel(_service, _sources, new WriteGuard(Substitute.For<IAlertService>(), NullLogger<WriteGuard>.Instance));
     }
 
     // --- Prepare ---
 
     [Fact]
-    public void Prepare_PartiallyPaidEntry_ShowsItsDescriptionAndAmounts()
+    public async Task Prepare_PartiallyPaidEntry_ShowsItsDescriptionAndAmounts()
     {
-        _vm.Prepare(MakeProjection(paidAmount: 250m), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(paidAmount: 250m), June, JuneTenth);
 
         _vm.Description.Should().Be("Supermarket");
         _vm.PaidAmount.Should().Be(250m);
@@ -37,22 +41,22 @@ public class PartialPaymentViewModelTests
     }
 
     [Fact]
-    public void Prepare_OverBudgetEntry_ShowsPlannedAmountAsTotal()
+    public async Task Prepare_OverBudgetEntry_ShowsPlannedAmountAsTotal()
     {
-        _vm.Prepare(MakeProjection(paidAmount: 900m, effectiveAmount: 900m, plannedAmount: 800m), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(paidAmount: 900m, effectiveAmount: 900m, plannedAmount: 800m), June, JuneTenth);
 
         _vm.TotalAmount.Should().Be(800m);
         _vm.NewOverBudgetAmount.Should().Be(100m);
     }
 
     [Fact]
-    public void Prepare_CalledAgain_ResetsAmountAndPaymentDescription()
+    public async Task Prepare_CalledAgain_ResetsAmountAndPaymentDescription()
     {
-        _vm.Prepare(MakeProjection(), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(), June, JuneTenth);
         _vm.Amount = 50m;
         _vm.PaymentDescription = "Groceries";
 
-        _vm.Prepare(MakeProjection(), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(), June, JuneTenth);
 
         _vm.Amount.Should().Be(0m);
         _vm.PaymentDescription.Should().BeEmpty();
@@ -61,9 +65,9 @@ public class PartialPaymentViewModelTests
     [Theory]
     [InlineData(FinancialEntryType.Outcome, "Pagar parcial", "Já gasto", "Valor gasto agora")]
     [InlineData(FinancialEntryType.Income, "Receber parcial", "Já recebido", "Valor recebido agora")]
-    public void Prepare_EntryType_SetsLabels(FinancialEntryType type, string title, string paidLabel, string amountLabel)
+    public async Task Prepare_EntryType_SetsLabels(FinancialEntryType type, string title, string paidLabel, string amountLabel)
     {
-        _vm.Prepare(MakeProjection(type: type), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(type: type), June, JuneTenth);
 
         _vm.Title.Should().Be(title);
         _vm.PaidAmountLabel.Should().Be(paidLabel);
@@ -71,9 +75,9 @@ public class PartialPaymentViewModelTests
     }
 
     [Fact]
-    public void Prepare_TodayInMonth_DefaultsDateToTodayWithinMonthBounds()
+    public async Task Prepare_TodayInMonth_DefaultsDateToTodayWithinMonthBounds()
     {
-        _vm.Prepare(MakeProjection(), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(), June, JuneTenth);
 
         _vm.PaymentDate.Should().Be(JuneTenth);
         _vm.MinimumDate.Should().Be(new DateTime(2026, 6, 1));
@@ -81,17 +85,17 @@ public class PartialPaymentViewModelTests
     }
 
     [Fact]
-    public void Prepare_PastMonth_DefaultsDateToItsLastDay()
+    public async Task Prepare_PastMonth_DefaultsDateToItsLastDay()
     {
-        _vm.Prepare(MakeProjection(), June, JuneTenth.AddMonths(2));
+        await _vm.PrepareAsync(MakeProjection(), June, JuneTenth.AddMonths(2));
 
         _vm.PaymentDate.Should().Be(new DateTime(2026, 6, 30));
     }
 
     [Fact]
-    public void Prepare_FutureMonth_DefaultsDateToItsFirstDay()
+    public async Task Prepare_FutureMonth_DefaultsDateToItsFirstDay()
     {
-        _vm.Prepare(MakeProjection(), June, JuneTenth.AddMonths(-2));
+        await _vm.PrepareAsync(MakeProjection(), June, JuneTenth.AddMonths(-2));
 
         _vm.PaymentDate.Should().Be(new DateTime(2026, 6, 1));
     }
@@ -99,9 +103,9 @@ public class PartialPaymentViewModelTests
     // --- Amount ---
 
     [Fact]
-    public void Amount_WhenChanged_UpdatesNewPaidAmount()
+    public async Task Amount_WhenChanged_UpdatesNewPaidAmount()
     {
-        _vm.Prepare(MakeProjection(paidAmount: 250m), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(paidAmount: 250m), June, JuneTenth);
 
         _vm.Amount = 100m;
 
@@ -109,9 +113,9 @@ public class PartialPaymentViewModelTests
     }
 
     [Fact]
-    public void Amount_WhenChanged_RaisesPropertyChangedForNewPaidAmount()
+    public async Task Amount_WhenChanged_RaisesPropertyChangedForNewPaidAmount()
     {
-        _vm.Prepare(MakeProjection(), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(), June, JuneTenth);
         var notified = new List<string>();
         _vm.PropertyChanged += (_, e) => notified.Add(e.PropertyName!);
 
@@ -124,9 +128,9 @@ public class PartialPaymentViewModelTests
     [Theory]
     [InlineData(550, false, 0)]
     [InlineData(600, true, 50)]
-    public void Amount_BeyondPlannedAmount_FlagsNewTotalAsOverBudget(decimal amount, bool isOverBudget, decimal overBudgetAmount)
+    public async Task Amount_BeyondPlannedAmount_FlagsNewTotalAsOverBudget(decimal amount, bool isOverBudget, decimal overBudgetAmount)
     {
-        _vm.Prepare(MakeProjection(paidAmount: 250m), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(paidAmount: 250m), June, JuneTenth);
 
         _vm.Amount = amount;
 
@@ -137,17 +141,17 @@ public class PartialPaymentViewModelTests
     // --- Save ---
 
     [Fact]
-    public void SaveCommand_WithZeroAmount_CannotExecute()
+    public async Task SaveCommand_WithZeroAmount_CannotExecute()
     {
-        _vm.Prepare(MakeProjection(), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(), June, JuneTenth);
 
         _vm.SaveCommand.CanExecute(null).Should().BeFalse();
     }
 
     [Fact]
-    public void SaveCommand_WithAmount_CanExecute()
+    public async Task SaveCommand_WithAmount_CanExecute()
     {
-        _vm.Prepare(MakeProjection(), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(), June, JuneTenth);
 
         _vm.Amount = 10m;
 
@@ -158,7 +162,7 @@ public class PartialPaymentViewModelTests
     public async Task SaveCommand_RecordsPaymentForTheEntryMonthThenInvokesCallback()
     {
         var saved = false;
-        _vm.Prepare(MakeProjection(), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(), June, JuneTenth);
         _vm.SetSaveCallback(() => { saved = true; return Task.CompletedTask; });
         _vm.Amount = 120m;
         _vm.PaymentDate = JuneTenth.AddDays(3);
@@ -170,11 +174,69 @@ public class PartialPaymentViewModelTests
         saved.Should().BeTrue();
     }
 
+    // --- Account ---
+
+    [Fact]
+    public async Task PrepareAsync_SeveralSources_RequiresChoosingOneAndRecordsIt()
+    {
+        _sources.GetAllAsync().Returns([Checking, Card]);
+        await _vm.PrepareAsync(MakeProjection(), June, JuneTenth);
+        _vm.Amount = 10m;
+
+        _vm.Source.Label.Should().Be("Pago com");
+        _vm.Source.Options.Select(s => s.Name).Should().Equal(PaymentSourceChoice.NotInformedName, "Itaú", "Nubank");
+        _vm.SaveCommand.CanExecute(null).Should().BeFalse("the account wasn't chosen yet");
+
+        _vm.Source.Selected = Card;
+        _vm.Source.IsCreditCard.Should().BeTrue();
+        await _vm.SaveCommand.ExecuteAsync(null);
+
+        await _service.Received(1).AddPaymentAsync(7, 2026, 6, 10m, JuneTenth, string.Empty, Card.Id);
+    }
+
+    [Fact]
+    public async Task SaveCommand_NotInformedSource_RecordsThePaymentWithoutOne()
+    {
+        _sources.GetAllAsync().Returns([Checking, Card]);
+        await _vm.PrepareAsync(MakeProjection(), June, JuneTenth);
+        _vm.Amount = 10m;
+
+        _vm.Source.Selected = _vm.Source.Options[0];
+        await _vm.SaveCommand.ExecuteAsync(null);
+
+        await _service.Received(1).AddPaymentAsync(7, 2026, 6, 10m, JuneTenth, string.Empty, null);
+    }
+
+    [Fact]
+    public async Task PrepareAsync_EntryWithItsOwnSource_StartsOnItUntilAnotherIsUsed()
+    {
+        _sources.GetAllAsync().Returns([Checking, Card]);
+
+        await _vm.PrepareAsync(MakeProjection() with { PaymentSource = Checking }, June, JuneTenth);
+        _vm.Source.Selected.Should().BeSameAs(Checking);
+
+        _service.GetLastPaymentSourceIdAsync(7).Returns(Card.Id);
+        await _vm.PrepareAsync(MakeProjection() with { PaymentSource = Checking }, June, JuneTenth);
+        _vm.Source.Selected.Should().BeSameAs(Card);
+    }
+
+    [Fact]
+    public async Task PrepareAsync_Income_LeavesCreditCardsOutAndPicksTheOnlyAccount()
+    {
+        _sources.GetAllAsync().Returns([Checking, Card]);
+
+        await _vm.PrepareAsync(MakeProjection(type: FinancialEntryType.Income), June, JuneTenth);
+
+        _vm.Source.Label.Should().Be("Recebido em");
+        _vm.Source.Options.Select(s => s.Name).Should().Equal(PaymentSourceChoice.NotInformedName, "Itaú");
+        _vm.Source.Selected.Should().BeSameAs(Checking);
+    }
+
     [Fact]
     public async Task SaveCommand_WhileCallbackRuns_CannotSaveAgain()
     {
         var closing = new TaskCompletionSource();
-        _vm.Prepare(MakeProjection(), June, JuneTenth);
+        await _vm.PrepareAsync(MakeProjection(), June, JuneTenth);
         _vm.SetSaveCallback(() => closing.Task);
         _vm.Amount = 120m;
 

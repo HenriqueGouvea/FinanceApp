@@ -44,6 +44,24 @@ public interface IFinanceService
     Task SetEntryStatusAsync(int entryId, int year, int month, FinancialMonthlyEntryStatus status);
 
     /// <summary>
+    /// Settles a single month with the details the user confirmed: <paramref name="totalAmount"/> is what the month cost
+    /// in the end (e.g. an estimated bill that came lower or higher; null keeps the planned amount), never below what
+    /// was already paid, and <paramref name="paymentSourceId"/> the account it was paid with (null when not given, or
+    /// when it is the entry's own). The planned amount is kept, so reverting to pending brings it back.
+    /// </summary>
+    Task PayEntryAsync(int entryId, int year, int month, decimal? totalAmount, int? paymentSourceId);
+
+    /// <summary>
+    /// The account, card or voucher last picked when paying the entry in any month, or null when there is none.
+    /// </summary>
+    Task<int?> GetLastPaymentSourceIdAsync(int entryId);
+
+    /// <summary>
+    /// The account picked when the month was settled with <see cref="PayEntryAsync"/>, or null.
+    /// </summary>
+    Task<int?> GetSettlementSourceIdAsync(int entryId, int year, int month);
+
+    /// <summary>
     /// Sets the status of every outcome on a credit card's bill for a single month, with the same rules as
     /// <see cref="SetEntryStatusAsync"/>: paying the bill settles all of its entries, pending resets them.
     /// </summary>
@@ -67,9 +85,10 @@ public interface IFinanceService
 
     /// <summary>
     /// Records a payment in a single month and adds it to what was already paid (or received), with the same
-    /// status rules as <see cref="SetPaidAmountAsync"/>.
+    /// status rules as <see cref="SetPaidAmountAsync"/>. Each payment can be made with a different account
+    /// (<paramref name="paymentSourceId"/>).
     /// </summary>
-    Task AddPaymentAsync(int entryId, int year, int month, decimal amount, DateTime date, string description);
+    Task AddPaymentAsync(int entryId, int year, int month, decimal amount, DateTime date, string description, int? paymentSourceId = null);
 
     /// <summary>
     /// The payments recorded in a single month of the entry, oldest first.

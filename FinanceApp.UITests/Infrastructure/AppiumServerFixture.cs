@@ -49,28 +49,22 @@ public sealed class AppiumServerFixture : IDisposable
 
     /// <summary>
     /// Returns the app freshly launched with empty data, or with the data <paramref name="seed"/> writes.
-    /// The first call creates the session, which installs the app and wipes its data on its own.
+    /// The first call creates the session, which installs the app.
     /// </summary>
-    public AppSession StartApp(Action<SQLite.SQLiteConnection>? seed = null)
+    public AppSession StartApp(Action<SQLite.SQLiteConnection>? seed = null, bool showHoldHint = false)
     {
-        if (_session is null)
-        {
-            _session = new AppSession(this);
-            if (seed is null)
-                return _session;
-        }
+        _session ??= new AppSession(this);
 
         try
         {
-            _session.RestartWithEmptyData(seed);
+            _session.RestartWithEmptyData(seed, showHoldHint);
             return _session;
         }
         catch (WebDriverException)
         {
             DiscardSession();
             _session = new AppSession(this);
-            if (seed is not null)
-                _session.RestartWithEmptyData(seed);
+            _session.RestartWithEmptyData(seed, showHoldHint);
             return _session;
         }
     }

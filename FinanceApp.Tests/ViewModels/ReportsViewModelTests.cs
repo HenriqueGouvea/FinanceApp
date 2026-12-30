@@ -131,7 +131,7 @@ public class ReportsViewModelTests
     }
 
     [Fact]
-    public async Task SelectRow_Category_ListsItsEntriesWithTheirStatus()
+    public async Task ToggleRow_Category_ListsItsEntriesWithTheirStatus()
     {
         GivenNovemberReport(new CategoryTotal(FinancialEntryType.Outcome, Children, 1300m, 3)
         {
@@ -144,18 +144,18 @@ public class ReportsViewModelTests
         });
         await _vm.LoadCommand.ExecuteAsync(null);
 
-        _vm.SelectRowCommand.Execute(_vm.Rows[0]);
+        _vm.ToggleRowCommand.Execute(_vm.Rows[0]);
 
-        _vm.HasSelectedRow.Should().BeTrue();
+        _vm.HasSelection.Should().BeTrue();
         _vm.ShowsSelectHint.Should().BeFalse();
-        _vm.SelectedRow!.Entries.Select(e => (e.Description, e.Amount, e.StatusLabel)).Should().Equal(
+        _vm.SelectionEntries.Select(e => (e.Description, e.Amount, e.StatusLabel)).Should().Equal(
             ("Escola", 1000m, "Pago"),
             ("Material", 200m, "Pago R$ 50,00"),
             ("Notebook 3/10", 100m, "Pendente"));
     }
 
     [Fact]
-    public async Task SelectRow_IncomeCategory_SaysReceivedOrToReceive()
+    public async Task ToggleRow_IncomeCategory_SaysReceivedOrToReceive()
     {
         GivenNovemberReport(new CategoryTotal(FinancialEntryType.Income, Salary, 6000m, 2)
         {
@@ -168,21 +168,50 @@ public class ReportsViewModelTests
         await _vm.LoadCommand.ExecuteAsync(null);
         _vm.SelectIncomesCommand.Execute(null);
 
-        _vm.SelectRowCommand.Execute(_vm.Rows[0]);
+        _vm.ToggleRowCommand.Execute(_vm.Rows[0]);
 
-        _vm.SelectedRow!.Entries.Select(e => e.StatusLabel).Should().Equal("Recebido", "A receber");
+        _vm.SelectionEntries.Select(e => e.StatusLabel).Should().Equal("Recebido", "A receber");
     }
 
     [Fact]
-    public async Task SelectRow_SameRowAgain_HidesItsEntries()
+    public async Task ToggleRow_SeveralCategories_AddsUpTheirEntriesCountingSharedOnesOnce()
+    {
+        var pharmacy = Entry("Farmácia", 80m, FinancialMonthlyEntryStatus.Pending);
+        var school = Entry("Escola", 1000m, FinancialMonthlyEntryStatus.Pending);
+        GivenNovemberReport(
+            new CategoryTotal(FinancialEntryType.Outcome, Children, 1080m, 2) { Entries = [school, pharmacy] },
+            new CategoryTotal(FinancialEntryType.Outcome, Health, 80m, 1) { Entries = [pharmacy] },
+            new CategoryTotal(FinancialEntryType.Outcome, null, 50m, 1) { Entries = [Entry("Cinema", 50m, FinancialMonthlyEntryStatus.Pending)] });
+        await _vm.LoadCommand.ExecuteAsync(null);
+
+        _vm.ToggleRowCommand.Execute(_vm.Rows[1]);
+        _vm.SelectionSharesEntries.Should().BeFalse();
+        _vm.ToggleRowCommand.Execute(_vm.Rows[0]);
+
+        _vm.Rows.Select(r => r.IsSelected).Should().Equal(true, true, false);
+        _vm.SelectionTitle.Should().Be("Filhos + Saúde");
+        _vm.SelectionCountLabel.Should().Be("2 categorias · 2 lançamentos");
+        _vm.SelectionAmount.Should().Be(1080m);
+        _vm.SelectionEntries.Select(e => e.Description).Should().Equal("Escola", "Farmácia");
+        _vm.SelectionSharesEntries.Should().BeTrue();
+
+        _vm.ToggleRowCommand.Execute(_vm.Rows[0]);
+
+        _vm.SelectionTitle.Should().Be("Saúde");
+        _vm.SelectionAmount.Should().Be(80m);
+        _vm.Rows[0].IsSelected.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ToggleRow_SameRowAgain_HidesItsEntries()
     {
         GivenNovemberReport(new CategoryTotal(FinancialEntryType.Outcome, Health, 80m, 1));
         await _vm.LoadCommand.ExecuteAsync(null);
-        _vm.SelectRowCommand.Execute(_vm.Rows[0]);
+        _vm.ToggleRowCommand.Execute(_vm.Rows[0]);
 
-        _vm.SelectRowCommand.Execute(_vm.Rows[0]);
+        _vm.ToggleRowCommand.Execute(_vm.Rows[0]);
 
-        _vm.HasSelectedRow.Should().BeFalse();
+        _vm.HasSelection.Should().BeFalse();
         _vm.ShowsSelectHint.Should().BeTrue();
     }
 
@@ -193,12 +222,13 @@ public class ReportsViewModelTests
             new CategoryTotal(FinancialEntryType.Outcome, Children, 300m, 1),
             new CategoryTotal(FinancialEntryType.Outcome, null, 100m, 1));
         await _vm.LoadCommand.ExecuteAsync(null);
-        _vm.SelectRowCommand.Execute(_vm.Rows[1]);
+        _vm.ToggleRowCommand.Execute(_vm.Rows[1]);
 
         await _vm.LoadCommand.ExecuteAsync(null);
 
-        _vm.SelectedRow.Should().BeSameAs(_vm.Rows[1]);
-        _vm.SelectedRow!.Name.Should().Be(ReportsViewModel.UncategorizedName);
+        _vm.SelectedRows.Should().ContainSingle().Which.Should().BeSameAs(_vm.Rows[1]);
+        _vm.Rows[1].IsSelected.Should().BeTrue();
+        _vm.SelectionTitle.Should().Be(ReportsViewModel.UncategorizedName);
     }
 
     [Fact]
@@ -206,11 +236,11 @@ public class ReportsViewModelTests
     {
         GivenNovemberReport(new CategoryTotal(FinancialEntryType.Outcome, Health, 80m, 1));
         await _vm.LoadCommand.ExecuteAsync(null);
-        _vm.SelectRowCommand.Execute(_vm.Rows[0]);
+        _vm.ToggleRowCommand.Execute(_vm.Rows[0]);
 
         await _vm.NextMonthCommand.ExecuteAsync(null);
 
-        _vm.HasSelectedRow.Should().BeFalse();
+        _vm.HasSelection.Should().BeFalse();
     }
 
     [Fact]
@@ -218,29 +248,29 @@ public class ReportsViewModelTests
     {
         GivenNovemberReport(new CategoryTotal(FinancialEntryType.Outcome, null, 80m, 1), new CategoryTotal(FinancialEntryType.Income, null, 100m, 1));
         await _vm.LoadCommand.ExecuteAsync(null);
-        _vm.SelectRowCommand.Execute(_vm.Rows[0]);
+        _vm.ToggleRowCommand.Execute(_vm.Rows[0]);
 
         _vm.SelectIncomesCommand.Execute(null);
 
-        _vm.HasSelectedRow.Should().BeFalse();
+        _vm.HasSelection.Should().BeFalse();
     }
 
     [Fact]
-    public async Task CloseSelectedRow_HidesTheEntries()
+    public async Task ClearSelection_HidesTheEntries()
     {
         GivenNovemberReport(new CategoryTotal(FinancialEntryType.Outcome, Health, 80m, 1));
         await _vm.LoadCommand.ExecuteAsync(null);
-        _vm.SelectRowCommand.Execute(_vm.Rows[0]);
+        _vm.ToggleRowCommand.Execute(_vm.Rows[0]);
 
-        _vm.CloseSelectedRowCommand.Execute(null);
+        _vm.ClearSelectionCommand.Execute(null);
 
-        _vm.HasSelectedRow.Should().BeFalse();
+        _vm.HasSelection.Should().BeFalse();
     }
 
     private static MonthlyEntryProjection Entry(
         string description, decimal amount, FinancialMonthlyEntryStatus status,
         FinancialEntryType type = FinancialEntryType.Outcome, decimal paidAmount = 0, string? installment = null) =>
-        new(1, null, description, amount, type, ValueList<FinancialCategory>.Empty, status, IsProjected: true, installment, null, paidAmount);
+        new(description.GetHashCode(), null, description, amount, type, ValueList<FinancialCategory>.Empty, status, IsProjected: true, installment, null, paidAmount);
 
     private void GivenNovemberReport(params CategoryTotal[] totals)
     {

@@ -78,6 +78,8 @@ in the ViewModel and service tests, where it is fast and precise. In practice:
 | `PartialPaymentTests` | "Pagar parcial" (cancel, popup texts and progress, payments add up with their records, "Pagar" settles); "Valor já pago neste mês" (only that month, prefilled, clearing reverts to pending) |
 | `PartialPaymentFlagTests` | Turning the flag on offers the action and the paid field; turning it off hides the action but keeps payments removable |
 | `PaymentRecordsTests` | The month's payments listed in the entry page; removing one is undone by "Cancelar" and applied by "Salvar" |
+| `PayEntryTests` | "Pagar" on an entry without an account asks for it (row, details); partial payments with different accounts listed with each one; an estimated entry's amount is confirmed, only that month |
+| `HoldHintTests` | The "Segure um lançamento" card leaves for good once an entry is held (off in every other test) |
 | `OverBudgetTests` | Paying beyond the planned amount warns in the popup and strikes the planned amount, only that month |
 | `EstimatedAmountTests` | Estimated (and partial payment) switches on a new entry, "±" badge in every month, turned off when editing |
 | `DueDateTests` | Picking a due day on a new entry; changing it to today ("Vence hoje") and clearing it |

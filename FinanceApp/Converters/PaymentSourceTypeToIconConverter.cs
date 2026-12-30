@@ -7,7 +7,10 @@ public class PaymentSourceTypeToIconConverter : IValueConverter
 {
     public static readonly PaymentSourceTypeToIconConverter Instance = new();
 
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        IconOf(value as PaymentSourceType?);
+
+    public static string IconOf(PaymentSourceType? type) => type switch
     {
         PaymentSourceType.BankAccount => "🏦",
         PaymentSourceType.CreditCard => "💳",

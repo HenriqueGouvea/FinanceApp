@@ -62,7 +62,7 @@ public sealed class ReportsTests : E2ETestBase
     }
 
     [Fact]
-    public void TapCategory_InTheChartOrTheTable_ListsItsEntries()
+    public void TapCategories_InTheChartAndTheTable_ListsTheirEntriesAndAddsThemUp()
     {
         var reports = MainPage.OpenReports().ShowPie();
 
@@ -72,7 +72,14 @@ public sealed class ReportsTests : E2ETestBase
             ("Escola", AppFormat.Money(1000m), AppLabels.Pending),
             ("Farmácia", AppFormat.Money(80m), AppLabels.Pending));
 
-        reports.ShowTable().TapRow(AppLabels.Uncategorized);
+        // "Farmácia" is in both: listed and added up once.
+        reports.ShowTable().TapRow("Saúde", "Educação + Saúde");
+        reports.SelectionAmountText.Should().Be(AppFormat.Money(1080m));
+        reports.TapRow(AppLabels.Uncategorized, $"Educação + Saúde + {AppLabels.Uncategorized}");
+        reports.SelectionAmountText.Should().Be(AppFormat.Money(1130m));
+
+        reports.TapRow("Saúde", $"Educação + {AppLabels.Uncategorized}").TapRow("Educação", AppLabels.Uncategorized);
+        reports.SelectionAmountText.Should().Be(AppFormat.Money(50m));
         reports.CategoryEntries.Should().Equal(("Cinema", AppFormat.Money(50m), AppLabels.Pending));
     }
 

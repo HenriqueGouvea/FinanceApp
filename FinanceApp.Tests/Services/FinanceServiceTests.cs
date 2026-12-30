@@ -1017,6 +1017,118 @@ public class FinanceServiceTests
         (await _service.GetPaymentsAsync(entry.Id, 2026, 4)).Should().ContainSingle();
     }
 
+    // --- Paying with confirmed details ---
+
+    [Theory]
+    [InlineData(80)]
+    [InlineData(130)]
+    public async Task PayEntryAsync_AmountOtherThanPlanned_IsTheMonthsAmountUntilPendingAgain(decimal total)
+    {
+        var entry = await SaveTemplateAsync(RecurrenceType.Recurrent);
+
+        await _service.PayEntryAsync(entry.Id, 2026, 4, total, null);
+
+        var projection = (await _service.GetMergedEntriesForMonthAsync(2026, 4)).Single();
+        (projection.IsPaid, projection.EffectiveAmount, projection.PaidAmount, projection.PendingAmount, projection.PlannedAmount)
+            .Should().Be((true, total, total, 0m, 100m));
+        (await MonthAmountAsync(2026, 5)).Should().Be(100m, "the estimate stays for the other months");
+
+        await _service.SetEntryStatusAsync(entry.Id, 2026, 4, FinancialMonthlyEntryStatus.Pending);
+        projection = (await _service.GetMergedEntriesForMonthAsync(2026, 4)).Single();
+        (projection.IsPending, projection.EffectiveAmount).Should().Be((true, 100m));
+    }
+
+    [Fact]
+    public async Task PayEntryAsync_BelowWhatWasAlreadyPaid_KeepsWhatWasPaid()
+    {
+        var entry = await SaveTemplateAsync(RecurrenceType.Recurrent);
+        await _service.AddPaymentAsync(entry.Id, 2026, 4, 60m, AprilTenth, string.Empty);
+
+        await _service.PayEntryAsync(entry.Id, 2026, 4, 50m, null);
+
+        (await _service.GetMergedEntriesForMonthAsync(2026, 4)).Single().EffectiveAmount.Should().Be(60m);
+    }
+
+    [Fact]
+    public async Task DeletePaymentAsync_SettledBelowPlanned_SubtractsItFromTheConfirmedAmount()
+    {
+        var entry = await SaveTemplateAsync(RecurrenceType.Recurrent);
+        await _service.AddPaymentAsync(entry.Id, 2026, 4, 30m, AprilTenth, string.Empty);
+        await _service.PayEntryAsync(entry.Id, 2026, 4, 80m, null);
+        var payment = (await _service.GetPaymentsAsync(entry.Id, 2026, 4)).Single();
+
+        await _service.DeletePaymentAsync(payment.Id);
+
+        var projection = (await _service.GetMergedEntriesForMonthAsync(2026, 4)).Single();
+        (projection.IsPaid, projection.EffectiveAmount).Should().Be((true, 50m));
+    }
+
+    [Fact]
+    public async Task PayEntryAsync_WithSource_ShowsItOnlyInThatMonthUntilPendingAgain()
+    {
+        var account = await SaveSourceAsync("Itaú");
+        var entry = await SaveTemplateAsync(RecurrenceType.Recurrent);
+
+        await _service.PayEntryAsync(entry.Id, 2026, 4, null, account.Id);
+
+        var projection = (await _service.GetMergedEntriesForMonthAsync(2026, 4)).Single();
+        (projection.IsPaid, projection.EffectiveAmount, projection.RowPaymentSourceNames, projection.ShowsPaymentSourceInRow)
+            .Should().Be((true, 100m, "Itaú", true));
+        (await _service.GetSettlementSourceIdAsync(entry.Id, 2026, 4)).Should().Be(account.Id);
+        (await _service.GetMergedEntriesForMonthAsync(2026, 5)).Single().ShowsPaymentSourceInRow.Should().BeFalse();
+        (await _service.GetEntryByIdAsync(entry.Id))!.PaymentSourceId.Should().BeNull();
+
+        await _service.SetEntryStatusAsync(entry.Id, 2026, 4, FinancialMonthlyEntryStatus.Pending);
+        (await _service.GetSettlementSourceIdAsync(entry.Id, 2026, 4)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task PayEntryAsync_WithCreditCard_StaysOutOfItsBillAndLimit()
+    {
+        var card = await SaveSourceAsync("Nubank", PaymentSourceType.CreditCard);
+        var entry = await SaveTemplateAsync(RecurrenceType.Recurrent);
+
+        await _service.PayEntryAsync(entry.Id, 2026, 4, null, card.Id);
+
+        (await _service.GetMergedEntriesForMonthAsync(2026, 4)).Single().IsOnCreditCardBill.Should().BeFalse();
+        (await _service.GetUsedCreditLimitsAsync(2026, 4))[card.Id].Should().Be(0m);
+    }
+
+    [Fact]
+    public async Task AddPaymentAsync_DifferentSources_KeepsEachPaymentsAndNamesThemInTheRow()
+    {
+        var itau = await SaveSourceAsync("Itaú");
+        var inter = await SaveSourceAsync("Inter");
+        var own = await SaveSourceAsync("Caixa");
+        var entry = await SaveTemplateAsync(RecurrenceType.Recurrent, paymentSourceId: own.Id);
+
+        await _service.AddPaymentAsync(entry.Id, 2026, 4, 30m, AprilTenth, string.Empty, itau.Id);
+        await _service.AddPaymentAsync(entry.Id, 2026, 4, 20m, AprilTenth, string.Empty, inter.Id);
+
+        (await _service.GetPaymentsAsync(entry.Id, 2026, 4)).Select(p => p.PaymentSourceId).Should().Equal(itau.Id, inter.Id);
+        (await _service.GetMergedEntriesForMonthAsync(2026, 4)).Single().RowPaymentSourceNames.Should().Be("Itaú, Inter");
+
+        await _service.SetEntryStatusAsync(entry.Id, 2026, 4, FinancialMonthlyEntryStatus.Paid);
+        (await _service.GetMergedEntriesForMonthAsync(2026, 4)).Single().RowPaymentSourceNames
+            .Should().Be("Itaú, Inter, Caixa", "the rest was paid with the entry's own account");
+    }
+
+    [Fact]
+    public async Task GetLastPaymentSourceIdAsync_IsTheLatestMonthsLastOne()
+    {
+        var itau = await SaveSourceAsync("Itaú");
+        var inter = await SaveSourceAsync("Inter");
+        var entry = await SaveTemplateAsync(RecurrenceType.Recurrent);
+        (await _service.GetLastPaymentSourceIdAsync(entry.Id)).Should().BeNull();
+
+        await _service.PayEntryAsync(entry.Id, 2026, 4, null, itau.Id);
+        (await _service.GetLastPaymentSourceIdAsync(entry.Id)).Should().Be(itau.Id);
+
+        await _service.AddPaymentAsync(entry.Id, 2026, 5, 10m, AprilTenth.AddMonths(1), string.Empty, itau.Id);
+        await _service.AddPaymentAsync(entry.Id, 2026, 5, 10m, AprilTenth.AddMonths(1), string.Empty, inter.Id);
+        (await _service.GetLastPaymentSourceIdAsync(entry.Id)).Should().Be(inter.Id);
+    }
+
     [Fact]
     public async Task GetMergedEntries_PaidMoreThanPlanned_ProjectionIsOverBudget()
     {
@@ -2143,6 +2255,13 @@ public class FinanceServiceTests
         await _categoryService.SaveAsync(children);
         await _categoryService.SaveAsync(leisure);
         return (health, children, leisure);
+    }
+
+    private async Task<PaymentSource> SaveSourceAsync(string name, PaymentSourceType type = PaymentSourceType.BankAccount)
+    {
+        var source = new PaymentSource { Name = name, Type = type };
+        await _paymentSourceService.SaveAsync(source);
+        return source;
     }
 
     // The planned amount of the only entry in the month.

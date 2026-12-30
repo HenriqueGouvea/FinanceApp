@@ -71,6 +71,7 @@ public static class MauiProgram
         builder.Services.AddTransient<CategoryEditViewModel>();
         builder.Services.AddTransient<MonthPickerViewModel>();
         builder.Services.AddTransient<PartialPaymentViewModel>();
+        builder.Services.AddTransient<PayEntryViewModel>();
         builder.Services.AddTransient<PaymentSourcesViewModel>();
         builder.Services.AddTransient<PaymentSourceEditViewModel>();
         builder.Services.AddTransient<PaymentSourceBalancesViewModel>();
@@ -90,6 +91,7 @@ public static class MauiProgram
         builder.Services.AddTransient<CategoryEditPopup>();
         builder.Services.AddTransient<MonthPickerPopup>();
         builder.Services.AddTransient<PartialPaymentPopup>();
+        builder.Services.AddTransient<PayEntryPopup>();
         builder.Services.AddTransient<PaymentSourcesPage>();
         builder.Services.AddTransient<PaymentSourceEditPopup>();
         builder.Services.AddTransient<PinPage>();

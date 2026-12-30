@@ -15,9 +15,9 @@ public abstract class E2ETestBase
     protected AppSession Session { get; }
     protected MainPageObject MainPage { get; }
 
-    protected E2ETestBase(AppiumServerFixture server, Action<SeedData>? seed = null, bool skipSetup = true)
+    protected E2ETestBase(AppiumServerFixture server, Action<SeedData>? seed = null, bool skipSetup = true, bool showHoldHint = false)
     {
-        Session = server.StartApp(seed is null ? null : db => seed(new SeedData(db)));
+        Session = server.StartApp(seed is null ? null : db => seed(new SeedData(db)), showHoldHint);
         try
         {
             if (seed is not null)

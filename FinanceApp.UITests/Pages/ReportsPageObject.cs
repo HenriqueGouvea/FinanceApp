@@ -114,13 +114,15 @@ public class ReportsPageObject
     }
 
     /// <summary>
-    /// Taps the table's row of that category, which lists its entries under the report.
+    /// Taps the table's row of that category, which adds it to (or removes it from) the picked ones, and waits for
+    /// the entries of <paramref name="expectedSelection"/> (just that category by default) to be listed.
     /// </summary>
-    public ReportsPageObject TapRow(string name)
+    public ReportsPageObject TapRow(string name, string? expectedSelection = null)
     {
+        _session.TryScrollTo("ReportTableOption");
         var row = _session.Driver.FindElements(Row).First(r => r.Displayed && r.FindElement(RowName).Text == name);
         _session.Tap(row);
-        return WaitForCategoryEntries(name);
+        return WaitForCategoryEntries(expectedSelection ?? name);
     }
 
     /// <summary>
@@ -134,12 +136,14 @@ public class ReportsPageObject
     }
 
     /// <summary>
-    /// The category whose entries are listed under the report.
+    /// The picked categories, whose entries are listed under the report (e.g. "Educação + Saúde").
     /// </summary>
     public string CategoryEntriesTitle => _session.ScrollTo(CategoryEntriesTitleId).Text;
 
+    public string SelectionAmountText => _session.ScrollTo("ReportSelectionAmountLabel").Text;
+
     /// <summary>
-    /// The entries listed for the tapped category, top to bottom: (description, amount, status), e.g.
+    /// The entries listed for the picked categories, top to bottom: (description, amount, status), e.g.
     /// ("Escola", "R$ 1.000,00", "Pendente").
     /// </summary>
     public IReadOnlyList<(string Description, string Amount, string Status)> CategoryEntries

@@ -188,13 +188,13 @@
                                 <Label Style="{StaticResource EntryMeta}">
                                     <Label.FormattedText>
                                         <FormattedString>
-                                            <Span Text="{Binding PaymentSource.Type, Converter={x:Static converters:PaymentSourceTypeToIconConverter.Instance}}" />
+                                            <Span Text="{Binding RowPaymentSourceType, Converter={x:Static converters:PaymentSourceTypeToIconConverter.Instance}}" />
                                             <Span Text=" " />
                                         </FormattedString>
                                     </Label.FormattedText>
                                 </Label>
                                 <Label AutomationId="EntryPaymentSourceLabel"
-                                       Text="{Binding PaymentSource.Name}"
+                                       Text="{Binding RowPaymentSourceNames}"
                                        Style="{StaticResource EntryMeta}" />
                             </HorizontalStackLayout>
                         </HorizontalStackLayout>
@@ -675,6 +675,38 @@
                                     </controls:SwipePager>
                                 </Border>
                             </Grid>
+
+                            <!-- Teaches the long press, the only way to the entry actions, until it is used once -->
+                            <Border AutomationId="HoldHint"
+                                    Style="{StaticResource Card}"
+                                    BackgroundColor="{StaticResource BillTint}"
+                                    Margin="12,14,12,0"
+                                    Padding="10,8,4,8"
+                                    IsVisible="False">
+                                <Border.Triggers>
+                                    <MultiTrigger TargetType="Border">
+                                        <MultiTrigger.Conditions>
+                                            <BindingCondition Binding="{Binding HasEntries}" Value="True" />
+                                            <BindingCondition Binding="{Binding ShowHoldHint, Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, x:DataType=vm:MainViewModel}" Value="True" />
+                                        </MultiTrigger.Conditions>
+                                        <Setter Property="IsVisible" Value="True" />
+                                    </MultiTrigger>
+                                </Border.Triggers>
+                                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="8">
+                                    <controls:HoldGestureAnimation VerticalOptions="Center" />
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                        <Label AutomationId="HoldHintTitleLabel" Text="Segure um lançamento" Style="{StaticResource RowTitle}" FontSize="14" />
+                                        <Label Text="para pagar, receber ou excluir. Experimente!" Style="{StaticResource Hint}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="2"
+                                            AutomationId="DismissHoldHintButton"
+                                            Text="Entendi"
+                                            Style="{StaticResource TextButton}"
+                                            Padding="8,0"
+                                            VerticalOptions="Center"
+                                            Command="{Binding DismissHoldHintCommand, Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, x:DataType=vm:MainViewModel}" />
+                                </Grid>
+                            </Border>
 
                             <!-- Outcomes -->
                             <Border Style="{StaticResource Card}" Margin="12,14,12,0">

@@ -360,10 +360,10 @@ public sealed class DataManagementServiceTests : IDisposable
             });
             var month = new FinancialMonthlyEntry
             {
-                FinancialEntryId = groceries.Id, Year = 2026, Month = 11, Status = FinancialMonthlyEntryStatus.PartiallyPaid, PaidAmount = 200
+                FinancialEntryId = groceries.Id, Year = 2026, Month = 11, Status = FinancialMonthlyEntryStatus.PartiallyPaid, PaidAmount = 200, PaymentSourceId = 1
             };
             await db.InsertAsync(month);
-            await db.InsertAsync(new FinancialPayment { FinancialMonthlyEntryId = month.Id, Amount = 200, Date = Now, Description = "Feira" });
+            await db.InsertAsync(new FinancialPayment { FinancialMonthlyEntryId = month.Id, Amount = 200, Date = Now, Description = "Feira", PaymentSourceId = 1 });
             await db.InsertAsync(new SetupLink { Row = SetupRows.Salary, FinancialEntryId = salary.Id });
 
             await Profile.SaveAsync("Ana", TempFileSystem.CreateExternalFile(".jpg", "photo"));

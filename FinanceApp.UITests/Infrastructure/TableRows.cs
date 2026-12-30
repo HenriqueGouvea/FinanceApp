@@ -29,6 +29,7 @@ public class FinancialMonthlyEntryRow
     public decimal? OverrideAmount { get; set; }
     public decimal? PaidAmount { get; set; }
     public bool IsCancelled { get; set; }
+    public int? PaymentSourceId { get; set; }
 }
 
 public class FinancialPaymentRow
@@ -38,6 +39,7 @@ public class FinancialPaymentRow
     public decimal Amount { get; set; }
     public DateTime Date { get; set; }
     public string Description { get; set; } = string.Empty;
+    public int? PaymentSourceId { get; set; }
 }
 
 public class FinancialCategoryRow

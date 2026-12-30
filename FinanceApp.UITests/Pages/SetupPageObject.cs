@@ -248,6 +248,21 @@ public class SetupPageObject
         return this;
     }
 
+    /// <summary>
+    /// The bottom edges of the payment's amount and day fields, which sit side by side.
+    /// </summary>
+    public (int Amount, int Day) SalaryFieldBottoms
+    {
+        get
+        {
+            _session.HideKeyboardIfShown();
+            _session.ScrollTo(SalaryEntryId);
+            var day = _session.WaitForVisible(AppSession.AutomationId(SalaryDayPickerId));
+            var salary = _session.WaitForVisible(AppSession.AutomationId(SalaryEntryId));
+            return (salary.Location.Y + salary.Size.Height, day.Location.Y + day.Size.Height);
+        }
+    }
+
     public SetupPageObject SelectSalaryDay(int day) => SelectDay(SalaryDayPickerId, day);
 
     /// <summary>

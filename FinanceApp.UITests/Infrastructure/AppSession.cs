@@ -55,8 +55,9 @@ public sealed class AppSession : IDisposable
     /// Wipes the app's data (which also stops it) and launches it again, as a new session would but without
     /// the cost of starting one. When <paramref name="seed"/> is given, the app starts with the default categories
     /// plus whatever it writes, so the first-run wizard skips itself and the entries page shows up directly.
+    /// The "Segure um lançamento" card is off unless <paramref name="showHoldHint"/>: it would push the rows down.
     /// </summary>
-    public void RestartWithEmptyData(Action<SQLite.SQLiteConnection>? seed = null)
+    public void RestartWithEmptyData(Action<SQLite.SQLiteConnection>? seed = null, bool showHoldHint = false)
     {
         if (seed is not null)
             _emptyDatabase ??= CaptureEmptyDatabase();
@@ -64,6 +65,8 @@ public sealed class AppSession : IDisposable
         ClearApp();
         if (seed is not null)
             Database.Push(_emptyDatabase!, seed);
+        if (!showHoldHint)
+            DeviceFiles.WritePreference("show_entry_hold_hint", false);
         Driver.ActivateApp(E2ESettings.AppPackage);
     }
 

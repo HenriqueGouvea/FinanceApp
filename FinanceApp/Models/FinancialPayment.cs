@@ -10,4 +10,8 @@ public class FinancialPayment
     public decimal Amount { get; set; }
     public DateTime Date { get; set; }
     public string Description { get; set; } = string.Empty;
+    /// <summary>
+    /// The account, card or voucher this payment was made with (or received in), or null when not given.
+    /// </summary>
+    public int? PaymentSourceId { get; set; }
 }

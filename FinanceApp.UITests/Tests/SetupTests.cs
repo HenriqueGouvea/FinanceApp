@@ -194,6 +194,8 @@ public sealed class SetupTests : E2ETestBase
             .EnterSalary(3000)
             .SplitSalary(2000);
         _setup.MonthlySalaryText.Should().Be(AppFormat.Money(5000));
+        var (amountBottom, dayBottom) = _setup.SalaryFieldBottoms;
+        amountBottom.Should().Be(dayBottom, "a caption that wraps must not push its field below the one beside it");
 
         // "Cursos e atividades" is named by the user, and a second activity is added for another course.
         _setup.Next().Next()

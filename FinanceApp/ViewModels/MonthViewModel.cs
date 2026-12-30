@@ -77,6 +77,7 @@ public partial class MonthViewModel : ObservableObject
     public decimal PendingOutcomes => _content.PendingOutcomes;
     public int OutcomeCount => _content.OutcomeCount;
     public int IncomeCount => _content.IncomeCount;
+    public bool HasEntries => OutcomeCount + IncomeCount > 0;
 
     public MonthViewModel()
     {
@@ -127,6 +128,7 @@ public partial class MonthViewModel : ObservableObject
         OnPropertyChanged(nameof(PendingOutcomes));
         OnPropertyChanged(nameof(OutcomeCount));
         OnPropertyChanged(nameof(IncomeCount));
+        OnPropertyChanged(nameof(HasEntries));
 
         if (!content.OutcomeEntries.SequenceEqual(previous.OutcomeEntries))
             OnPropertyChanged(nameof(OutcomeEntries));
