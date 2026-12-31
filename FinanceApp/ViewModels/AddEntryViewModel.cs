@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FinanceApp.Converters;
 using FinanceApp.Models;
 using FinanceApp.Services;
 using System.Collections.ObjectModel;
@@ -33,8 +34,9 @@ public partial class AddEntryViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOnCreditCardBill))]
     [NotifyPropertyChangedFor(nameof(CreditCardBillDueHint))]
-    [NotifyPropertyChangedFor(nameof(ShowsPaidAmount))]
     [NotifyPropertyChangedFor(nameof(ShowsCreditCardChoiceHint))]
+    [NotifyPropertyChangedFor(nameof(SelectedPaymentSourceOption))]
+    [NotifyPropertyChangedFor(nameof(ShowsChooseSourceLaterHint))]
     PaymentSource? selectedPaymentSource;
     [ObservableProperty] FinancialEntryType entryType = FinancialEntryType.Outcome;
     [ObservableProperty] RecurrenceType? selectedRecurrence;
@@ -53,6 +55,11 @@ public partial class AddEntryViewModel : ObservableObject
     [ObservableProperty] int selectedDueDay = NoDueDay;
 
     public const int NoDueDay = 0;
+
+    /// <summary>
+    /// The first option of "Pago com"/"Recebido em": the entry has no account, and each payment asks for one.
+    /// </summary>
+    public static readonly PaymentSource ChooseLaterOption = new() { Name = "Escolher ao pagar ou receber" };
 
     public const string ThisMonthOption = "Somente este mês";
     public const string ThisAndFutureOption = "Este e os próximos meses";
@@ -94,6 +101,18 @@ public partial class AddEntryViewModel : ObservableObject
     /// </summary>
     public bool HasPaymentSources => PaymentSources.Count > 0;
     /// <summary>
+    /// The picker's selection: an account, or <see cref="ChooseLaterOption"/> while the entry has none.
+    /// </summary>
+    public PaymentSource? SelectedPaymentSourceOption
+    {
+        get => SelectedPaymentSource ?? ChooseLaterOption;
+        set => SelectedPaymentSource = ReferenceEquals(value, ChooseLaterOption) ? null : value;
+    }
+    public bool ShowsChooseSourceLaterHint => HasPaymentSources && SelectedPaymentSource is null;
+    public string ChooseSourceLaterHint => IsIncome
+        ? "Ao receber, o app pergunta em qual conta."
+        : "Ao pagar, o app pergunta com qual conta ou cartão. Pagamentos parciais podem usar contas diferentes.";
+    /// <summary>
     /// The note on what a credit card changes only makes sense for an outcome, when a card can be picked and isn't yet.
     /// </summary>
     public bool ShowsCreditCardChoiceHint => !IsIncome && !IsOnCreditCardBill
@@ -112,6 +131,15 @@ public partial class AddEntryViewModel : ObservableObject
     /// (or before the entry moved to a credit card).
     /// </summary>
     public bool ShowsPaidAmount => IsEditing && ((AllowsPartialPayment && !IsOnCreditCardBill) || HasPayments);
+    /// <summary>
+    /// "Pagamentos neste mês", the section about the month the entry was opened from: what was paid and with which accounts.
+    /// </summary>
+    public bool ShowsMonthPayments => ShowsPaidAmount || HasSettlementNote;
+    public bool HasSettlementNote => SettlementNote.Length > 0;
+    public bool ShowsNoPaymentsHint => ShowsPaidAmount && !HasPayments && !HasSettlementNote;
+    public string NoPaymentsHint => IsIncome
+        ? "Nenhum recebimento registrado. Para registrar um, segure o lançamento em “Início” e toque em “Receber parcial”."
+        : "Nenhum pagamento registrado. Para registrar um, segure o lançamento em “Início” e toque em “Pagar parcial”.";
     public bool IsEditing => _editingEntryId != 0;
     public double StructuralFieldsOpacity => IsEditing ? 0.4 : 1.0;
 
@@ -134,6 +162,21 @@ public partial class AddEntryViewModel : ObservableObject
     public ObservableCollection<PaymentSource> PaymentSources { get; } = [];
 
     /// <summary>
+    /// What the picker lists: <see cref="ChooseLaterOption"/>, then the user's sources.
+    /// </summary>
+    [ObservableProperty] IReadOnlyList<PaymentSource> paymentSourceOptions = [];
+
+    /// <summary>
+    /// The account picked when the month was settled, e.g. "Pago com 🏦 Nubank", or "Restante (R$ 550,00) pago com
+    /// 🏦 Nubank" after partial payments; empty when none was picked.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSettlementNote))]
+    [NotifyPropertyChangedFor(nameof(ShowsMonthPayments))]
+    [NotifyPropertyChangedFor(nameof(ShowsNoPaymentsHint))]
+    string settlementNote = string.Empty;
+
+    /// <summary>
     /// Partial payments recorded in the month being edited. Deleting one only takes effect on save.
     /// </summary>
     public ObservableCollection<PaymentItem> Payments { get; } = [];
@@ -151,9 +194,18 @@ public partial class AddEntryViewModel : ObservableObject
         Payments.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasPayments));
-            OnPropertyChanged(nameof(ShowsPaidAmount));
+            NotifyShowsPaidAmountChanged();
         };
     }
+
+    private void NotifyShowsPaidAmountChanged()
+    {
+        OnPropertyChanged(nameof(ShowsPaidAmount));
+        OnPropertyChanged(nameof(ShowsMonthPayments));
+        OnPropertyChanged(nameof(ShowsNoPaymentsHint));
+    }
+
+    partial void OnSelectedPaymentSourceChanged(PaymentSource? value) => NotifyShowsPaidAmountChanged();
 
     partial void OnSelectedRecurrenceChanged(RecurrenceType? value)
     {
@@ -175,7 +227,7 @@ public partial class AddEntryViewModel : ObservableObject
 
     partial void OnAllowsPartialPaymentChanged(bool value)
     {
-        OnPropertyChanged(nameof(ShowsPaidAmount));
+        NotifyShowsPaidAmountChanged();
     }
 
     partial void OnTotalInstallmentsChanged(int? value)
@@ -206,7 +258,9 @@ public partial class AddEntryViewModel : ObservableObject
         OnPropertyChanged(nameof(PartialPaymentHint));
         OnPropertyChanged(nameof(PaymentSourceLabel));
         OnPropertyChanged(nameof(IsOnCreditCardBill));
-        OnPropertyChanged(nameof(ShowsPaidAmount));
+        OnPropertyChanged(nameof(ChooseSourceLaterHint));
+        OnPropertyChanged(nameof(NoPaymentsHint));
+        NotifyShowsPaidAmountChanged();
         OnPropertyChanged(nameof(ShowsCreditCardChoiceHint));
         FilterCategories();
     }
@@ -222,7 +276,7 @@ public partial class AddEntryViewModel : ObservableObject
 
         OnPropertyChanged(nameof(IsEditing));
         OnPropertyChanged(nameof(StructuralFieldsOpacity));
-        OnPropertyChanged(nameof(ShowsPaidAmount));
+        NotifyShowsPaidAmountChanged();
         _targetMonth = new DateTime(targetMonth.Year, targetMonth.Month, 1);
         PageTitle = "Novo Lançamento";
         Description = string.Empty;
@@ -240,6 +294,7 @@ public partial class AddEntryViewModel : ObservableObject
         _initialPaidAmount = 0;
         Payments.Clear();
         _deletedPayments.Clear();
+        SettlementNote = string.Empty;
         NotifyCurrentInstallmentChanged();
     }
 
@@ -259,7 +314,7 @@ public partial class AddEntryViewModel : ObservableObject
 
         OnPropertyChanged(nameof(IsEditing));
         OnPropertyChanged(nameof(StructuralFieldsOpacity));
-        OnPropertyChanged(nameof(ShowsPaidAmount));
+        NotifyShowsPaidAmountChanged();
         _targetMonth = new DateTime(entry.StartDate.Year, entry.StartDate.Month, 1);
         PageTitle = "Editar Lançamento";
         Description = entry.Description;
@@ -283,7 +338,22 @@ public partial class AddEntryViewModel : ObservableObject
         _deletedPayments.Clear();
         Payments.Clear();
         foreach (var payment in await _financeService.GetPaymentsAsync(entry.Id, _editingMonth.Year, _editingMonth.Month))
-            Payments.Add(PaymentItem.From(payment));
+            Payments.Add(PaymentItem.From(payment, PaymentSources.FirstOrDefault(s => s.Id == payment.PaymentSourceId)));
+
+        var settlementSourceId = await _financeService.GetSettlementSourceIdAsync(entry.Id, _editingMonth.Year, _editingMonth.Month);
+        SettlementNote = BuildSettlementNote(PaymentSources.FirstOrDefault(s => s.Id == settlementSourceId));
+    }
+
+    private string BuildSettlementNote(PaymentSource? source)
+    {
+        var rest = PaidAmount - Payments.Sum(p => p.Amount);
+        if (source is null || rest <= 0)
+            return string.Empty;
+
+        var label = PaymentItem.LabelOf(source);
+        return HasPayments
+            ? $"Restante ({MoneyConverter.Format(rest)}) {(IsIncome ? "recebido em" : "pago com")} {label}"
+            : $"{(IsIncome ? "Recebido em" : "Pago com")} {label}";
     }
 
     [RelayCommand]
@@ -390,6 +460,9 @@ public partial class AddEntryViewModel : ObservableObject
         PaymentSources.Clear();
         foreach (var source in await _paymentSourceService.GetAllAsync())
             PaymentSources.Add(source);
+        PaymentSourceOptions = [ChooseLaterOption, .. PaymentSources];
+        OnPropertyChanged(nameof(SelectedPaymentSourceOption));
+        OnPropertyChanged(nameof(ShowsChooseSourceLaterHint));
         OnPropertyChanged(nameof(HasPaymentSources));
         OnPropertyChanged(nameof(ShowsCreditCardChoiceHint));
     }

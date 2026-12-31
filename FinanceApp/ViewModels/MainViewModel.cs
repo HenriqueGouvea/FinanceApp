@@ -20,6 +20,7 @@ public partial class MainViewModel : ObservableObject,
     private const string IncomesExpandedKey = "incomes_expanded";
     private const string OutcomesExpandedKey = "outcomes_expanded";
     private const string ShowSwipeHintKey = "show_month_swipe_hint";
+    private const string ShowHoldHintKey = "show_entry_hold_hint";
     private const double CompactHeaderScrollY = 64;
 
     private static readonly DateTime FirstOfToday =
@@ -39,6 +40,13 @@ public partial class MainViewModel : ObservableObject,
 
     [ObservableProperty]
     bool showSwipeHint;
+
+    /// <summary>
+    /// The card teaching that holding an entry shows its actions (pay, partial payment, delete), which nothing else on
+    /// screen tells. It stays until the user holds an entry once, or dismisses it.
+    /// </summary>
+    [ObservableProperty]
+    bool showHoldHint;
 
     /// <summary>
     /// The month header has scrolled out of view, so the top bar shows the month pill instead of the app name.
@@ -86,6 +94,7 @@ public partial class MainViewModel : ObservableObject,
         _writeGuard = writeGuard;
         _timeProvider = timeProvider;
         ShowSwipeHint = preferencesService.Get(ShowSwipeHintKey, true);
+        ShowHoldHint = preferencesService.Get(ShowHoldHintKey, true);
         messenger.RegisterAll(this);
     }
 
@@ -173,6 +182,16 @@ public partial class MainViewModel : ObservableObject,
     /// Called as the selected month scrolls: past its month header the top bar takes over showing the month.
     /// </summary>
     public void UpdateHeaderCompact(double scrollY) => IsHeaderCompact = scrollY > CompactHeaderScrollY;
+
+    [RelayCommand]
+    void DismissHoldHint()
+    {
+        if (!ShowHoldHint)
+            return;
+
+        ShowHoldHint = false;
+        _preferencesService.Set(ShowHoldHintKey, false);
+    }
 
     [RelayCommand]
     void GoToCurrentMonth() => GoToMonth(FirstOfToday);
@@ -303,6 +322,12 @@ public partial class MainViewModel : ObservableObject,
     {
         if (e.PropertyName == nameof(MonthViewModel.IsLoaded) && sender == SelectedMonth)
             OnPropertyChanged(nameof(IsSelectedMonthLoading));
+
+        // The user found the actions menu. The hint only leaves once the menu closes: removing it before would move the
+        // row from under the finger.
+        if (e.PropertyName is nameof(MonthViewModel.RevealedEntryId) or nameof(MonthViewModel.RevealedBillCardId)
+            && sender is MonthViewModel { RevealedEntryId: null, RevealedBillCardId: null })
+            DismissHoldHint();
 
         SyncMonthPreferences(sender, e);
     }

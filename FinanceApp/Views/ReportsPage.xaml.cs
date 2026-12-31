@@ -14,27 +14,25 @@ public partial class ReportsPage : ContentPage
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
     }
 
-    // The entries open under the report, which may be below the fold: bring them into view when a category is
-    // opened, but not when a reload (another month, back from "Início") keeps the same one open.
+    // The entries open under the report, which may be below the fold: bring them into view when the first category is
+    // picked, but not for the next ones (the user is still picking), nor when a reload keeps them selected.
     private bool _hasScrolledToSelection;
-    private int? _scrolledCategoryId;
 
     private async void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(ReportsViewModel.SelectedRow))
+        if (e.PropertyName != nameof(ReportsViewModel.SelectedRows))
             return;
 
-        if (_viewModel.SelectedRow is not { } row)
+        if (!_viewModel.HasSelection)
         {
             _hasScrolledToSelection = false;
             return;
         }
 
-        if (_hasScrolledToSelection && _scrolledCategoryId == row.CategoryId)
+        if (_hasScrolledToSelection)
             return;
 
         _hasScrolledToSelection = true;
-        _scrolledCategoryId = row.CategoryId;
 
         await Task.Yield();
         await ReportScroll.ScrollToAsync(SelectedCategoryCard, ScrollToPosition.MakeVisible, animated: true);

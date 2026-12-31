@@ -1421,6 +1421,50 @@ public class AddEntryViewModelTests
     }
 
     [Fact]
+    public void PaymentSourceOptions_StartOnChoosingLater_WhichLeavesTheEntryWithoutOne()
+    {
+        _vm.PaymentSourceOptions.Should().Equal(AddEntryViewModel.ChooseLaterOption, Checking, Card);
+        _vm.SelectedPaymentSourceOption.Should().BeSameAs(AddEntryViewModel.ChooseLaterOption);
+        _vm.ShowsChooseSourceLaterHint.Should().BeTrue();
+
+        _vm.SelectedPaymentSourceOption = Checking;
+        _vm.SelectedPaymentSource.Should().BeSameAs(Checking);
+        _vm.ShowsChooseSourceLaterHint.Should().BeFalse();
+
+        _vm.SelectedPaymentSourceOption = AddEntryViewModel.ChooseLaterOption;
+        _vm.SelectedPaymentSource.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task PrepareForEdit_PaymentsWithDifferentAccounts_NamesEachOne()
+    {
+        _service.GetPaymentsAsync(42, 2026, 6).Returns([
+            new FinancialPayment { Id = 1, Amount = 100m, Date = JuneTenth, PaymentSourceId = Checking.Id },
+            new FinancialPayment { Id = 2, Amount = 50m, Date = JuneTenth, PaymentSourceId = Card.Id },
+            new FinancialPayment { Id = 3, Amount = 5m, Date = JuneTenth }
+        ]);
+
+        await _vm.PrepareForEditAsync(MakeEntry(), June, 155m);
+
+        _vm.Payments.Select(p => p.SourceLabel).Should().Equal($"🏦 {Checking.Name}", $"💳 {Card.Name}", null);
+        _vm.ShowsNoPaymentsHint.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task PrepareForEdit_SettledWithAnAccount_SaysWhichOnePaidTheRest()
+    {
+        _service.GetSettlementSourceIdAsync(42, 2026, 6).Returns(Checking.Id);
+
+        await _vm.PrepareForEditAsync(MakeEntry(), June, 150m);
+        _vm.SettlementNote.Should().Contain($"🏦 {Checking.Name}").And.NotContain("Restante");
+        _vm.ShowsMonthPayments.Should().BeTrue();
+
+        _service.GetPaymentsAsync(42, 2026, 6).Returns([new FinancialPayment { Id = 1, Amount = 100m, Date = JuneTenth }]);
+        await _vm.PrepareForEditAsync(MakeEntry(), June, 150m);
+        _vm.SettlementNote.Should().Contain("Restante").And.Contain("50,00").And.Contain($"🏦 {Checking.Name}");
+    }
+
+    [Fact]
     public async Task Prepare_CalledTwice_DoesNotDuplicatePaymentSources()
     {
         await _vm.PrepareAsync(June);

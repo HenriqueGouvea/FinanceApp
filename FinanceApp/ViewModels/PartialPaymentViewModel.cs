@@ -41,6 +41,11 @@ public partial class PartialPaymentViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     decimal amount;
 
+    /// <summary>
+    /// The account this payment is made with: each one can use a different account.
+    /// </summary>
+    public PaymentSourceChoice Source { get; }
+
     public bool IsIncome => EntryType == FinancialEntryType.Income;
     public string Title => IsIncome ? "Receber parcial" : "Pagar parcial";
     public string PaidAmountLabel => IsIncome ? "Já recebido" : "Já gasto";
@@ -49,10 +54,12 @@ public partial class PartialPaymentViewModel : ObservableObject
     public decimal NewOverBudgetAmount => Math.Max(0, NewPaidAmount - TotalAmount);
     public bool IsNewTotalOverBudget => NewOverBudgetAmount > 0;
 
-    public PartialPaymentViewModel(IFinanceService financeService, IWriteGuard writeGuard)
+    public PartialPaymentViewModel(IFinanceService financeService, IPaymentSourceService paymentSourceService, IWriteGuard writeGuard)
     {
         _financeService = financeService;
         _writeGuard = writeGuard;
+        Source = new PaymentSourceChoice(paymentSourceService);
+        Source.PropertyChanged += (_, _) => SaveCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnEntryTypeChanged(FinancialEntryType value)
@@ -65,8 +72,9 @@ public partial class PartialPaymentViewModel : ObservableObject
 
     /// <summary>
     /// The payment date defaults to today, kept within <paramref name="month"/> when another month is shown.
+    /// The account defaults to the one last used for the entry, then to the entry's own.
     /// </summary>
-    public void Prepare(MonthlyEntryProjection projection, DateTime month, DateTime? today = null)
+    public async Task PrepareAsync(MonthlyEntryProjection projection, DateTime month, DateTime? today = null)
     {
         _entryId = projection.FinancialEntryId;
         _month = new DateTime(month.Year, month.Month, 1);
@@ -80,6 +88,7 @@ public partial class PartialPaymentViewModel : ObservableObject
         MaximumDate = _month.AddMonths(1).AddDays(-1);
         var date = (today ?? DateTime.Today).Date;
         PaymentDate = date < MinimumDate ? MinimumDate : date > MaximumDate ? MaximumDate : date;
+        await Source.LoadAsync(EntryType, await _financeService.GetLastPaymentSourceIdAsync(_entryId) ?? projection.PaymentSource?.Id);
     }
 
     public void SetSaveCallback(Func<Task> onSaved)
@@ -91,10 +100,10 @@ public partial class PartialPaymentViewModel : ObservableObject
     private async Task Save()
     {
         var saved = await _writeGuard.TryAsync(() =>
-            _financeService.AddPaymentAsync(_entryId, _month.Year, _month.Month, Amount, PaymentDate, PaymentDescription.Trim()));
+            _financeService.AddPaymentAsync(_entryId, _month.Year, _month.Month, Amount, PaymentDate, PaymentDescription.Trim(), Source.PaymentSourceId));
         if (saved && _onSaved is not null)
             await _onSaved();
     }
 
-    private bool CanSave() => Amount > 0;
+    private bool CanSave() => Amount > 0 && Source.IsMade;
 }

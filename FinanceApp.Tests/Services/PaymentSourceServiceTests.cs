@@ -163,6 +163,23 @@ public class PaymentSourceServiceTests
     }
 
     [Fact]
+    public async Task DeleteAsync_SourceUsedInPayments_KeepsThemWithoutTheSource()
+    {
+        var source = new PaymentSource { Name = "Nubank" };
+        await _service.SaveAsync(source);
+        var entry = MakeEntry("Supermarket", null);
+        await _financeService.SaveEntryAsync(entry);
+        var (year, month) = (entry.StartDate.Year, entry.StartDate.Month);
+        await _financeService.AddPaymentAsync(entry.Id, year, month, 1m, entry.StartDate, string.Empty, source.Id);
+        await _financeService.PayEntryAsync(entry.Id, year, month, null, source.Id);
+
+        await _service.DeleteAsync(source.Id);
+
+        (await _financeService.GetPaymentsAsync(entry.Id, year, month)).Should().ContainSingle().Which.PaymentSourceId.Should().BeNull();
+        (await _financeService.GetSettlementSourceIdAsync(entry.Id, year, month)).Should().BeNull();
+    }
+
+    [Fact]
     public async Task DeleteAsync_DoesNotAffectEntriesOfOtherSources()
     {
         var card = new PaymentSource { Name = "Nubank" };

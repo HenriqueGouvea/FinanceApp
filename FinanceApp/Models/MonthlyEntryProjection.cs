@@ -7,7 +7,7 @@ namespace FinanceApp.Models;
 /// <param name="FinancialEntryId">The ID of the parent template.</param>
 /// <param name="FinancialMonthlyEntryId">The ID of the physical record in the database, or null if it's purely projected.</param>
 /// <param name="Description">The display description of the entry.</param>
-/// <param name="EffectiveAmount">The final value to be displayed (the template amount or the monthly override, raised to the paid amount when more was paid).</param>
+/// <param name="EffectiveAmount">The final value to be displayed (the template amount or the monthly override, raised to the paid amount when more was paid, or the amount confirmed when an estimated entry was paid).</param>
 /// <param name="EntryType">Income or Outcome.</param>
 /// <param name="Categories">The entry's categories in the order they were picked (the first is the main one), empty when uncategorized.</param>
 /// <param name="Status">The current payment status (Pending, Paid, etc.).</param>
@@ -21,6 +21,7 @@ namespace FinanceApp.Models;
 /// <param name="DueDate">The day the entry falls due in the month, or null when it has no due date.</param>
 /// <param name="PaymentSource">The account or card the entry is paid with (or received in), or null when not linked.</param>
 /// <param name="BillPaymentAccount">For an outcome paid with a credit card, the bank account that pays the card's bill, or null when not set.</param>
+/// <param name="PaidWith">The accounts, cards or vouchers picked for the month's payments, in the order first used; null when none was picked.</param>
 public record MonthlyEntryProjection(
     int FinancialEntryId,
     int? FinancialMonthlyEntryId,
@@ -38,7 +39,8 @@ public record MonthlyEntryProjection(
     bool AllowsPartialPayment = false,
     DateTime? DueDate = null,
     PaymentSource? PaymentSource = null,
-    PaymentSource? BillPaymentAccount = null
+    PaymentSource? BillPaymentAccount = null,
+    ValueList<PaymentSource>? PaidWith = null
 )
 {
     /// <summary>
@@ -68,6 +70,16 @@ public record MonthlyEntryProjection(
 
     public bool HasDueDate => DueDate is not null;
     public bool HasPaymentSource => PaymentSource is not null;
+    /// <summary>
+    /// The sources the row names: those the month was actually paid with, or else the entry's own.
+    /// </summary>
+    private IReadOnlyList<PaymentSource> RowPaymentSources =>
+        PaidWith is { Count: > 0 } ? PaidWith : PaymentSource is not null ? [PaymentSource] : [];
+    public string RowPaymentSourceNames => string.Join(", ", RowPaymentSources.Select(s => s.Name));
+    /// <summary>
+    /// The type (shown as an icon) of the first source the row names.
+    /// </summary>
+    public PaymentSourceType? RowPaymentSourceType => RowPaymentSources.Count > 0 ? RowPaymentSources[0].Type : null;
     /// <summary>
     /// An outcome paid with a credit card: it is grouped under the card's bill and falls due with it.
     /// </summary>
@@ -106,6 +118,6 @@ public record MonthlyEntryProjection(
     /// <summary>
     /// Entries on a credit card bill don't repeat the card: they are listed under its bill.
     /// </summary>
-    public bool ShowsPaymentSourceInRow => HasPaymentSource && !IsOnCreditCardBill;
+    public bool ShowsPaymentSourceInRow => RowPaymentSources.Count > 0 && !IsOnCreditCardBill;
     public decimal PlannedOrEffectiveAmount => PlannedAmount ?? EffectiveAmount;
 }

@@ -75,6 +75,12 @@ public class PaymentSourceService : IPaymentSourceService
             conn.Execute(
                 $"UPDATE {nameof(FinancialEntry)} SET {nameof(FinancialEntry.PaymentSourceId)} = NULL WHERE {nameof(FinancialEntry.PaymentSourceId)} = ?",
                 sourceId);
+            conn.Execute(
+                $"UPDATE {nameof(FinancialMonthlyEntry)} SET {nameof(FinancialMonthlyEntry.PaymentSourceId)} = NULL WHERE {nameof(FinancialMonthlyEntry.PaymentSourceId)} = ?",
+                sourceId);
+            conn.Execute(
+                $"UPDATE {nameof(FinancialPayment)} SET {nameof(FinancialPayment.PaymentSourceId)} = NULL WHERE {nameof(FinancialPayment.PaymentSourceId)} = ?",
+                sourceId);
             conn.Execute(UnlinkBillPaymentsSql, sourceId);
             conn.Delete<PaymentSource>(sourceId);
         });

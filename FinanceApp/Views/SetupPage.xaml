@@ -73,7 +73,7 @@
                                                MaxLength="40" />
                                     </VerticalStackLayout>
                                     <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
-                                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                        <VerticalStackLayout Grid.Column="0" Style="{StaticResource FieldColumn}">
                                             <Label AutomationId="SetupExpenseAmountCaption" Text="{Binding AmountCaption}" Style="{StaticResource FieldCaption}" />
                                             <Entry AutomationId="SetupExpenseAmountEntry" Keyboard="Numeric">
                                                 <Entry.Behaviors>
@@ -81,7 +81,7 @@
                                                 </Entry.Behaviors>
                                             </Entry>
                                         </VerticalStackLayout>
-                                        <VerticalStackLayout Grid.Column="1" Spacing="2" IsVisible="{Binding ShowsDueDay}">
+                                        <VerticalStackLayout Grid.Column="1" Style="{StaticResource FieldColumn}" IsVisible="{Binding ShowsDueDay}">
                                             <Label Text="Vencimento" Style="{StaticResource FieldCaption}" />
                                             <Picker AutomationId="SetupExpenseDueDayPicker"
                                                     Title="Vencimento"
@@ -614,14 +614,14 @@
 
                                 <!-- An installment purchase already in progress: "3 de 10" falls this month -->
                                 <Grid ColumnDefinitions="*, *" ColumnSpacing="10" IsVisible="{Binding IsNewPurchaseInstallments}">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="0" Style="{StaticResource FieldColumn}">
                                         <Label Text="Parcela deste mês" Style="{StaticResource FieldCaption}" />
                                         <Entry AutomationId="SetupPurchaseCurrentInstallmentEntry"
                                                Placeholder="ex.: 3"
                                                Text="{Binding NewPurchaseCurrentInstallment}"
                                                Keyboard="Numeric" />
                                     </VerticalStackLayout>
-                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="1" Style="{StaticResource FieldColumn}">
                                         <Label Text="Nº de parcelas" Style="{StaticResource FieldCaption}" />
                                         <Entry AutomationId="SetupPurchaseTotalInstallmentsEntry"
                                                Placeholder="ex.: 10"
@@ -673,7 +673,7 @@
                     </Border>
 
                     <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
-                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                        <VerticalStackLayout Grid.Column="0" Style="{StaticResource FieldColumn}">
                             <Label AutomationId="SetupSalaryCaption" Text="{Binding SalaryCaption}" Style="{StaticResource FieldCaption}" />
                             <Entry AutomationId="SetupSalaryEntry" Keyboard="Numeric">
                                 <Entry.Behaviors>
@@ -681,7 +681,7 @@
                                 </Entry.Behaviors>
                             </Entry>
                         </VerticalStackLayout>
-                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                        <VerticalStackLayout Grid.Column="1" Style="{StaticResource FieldColumn}">
                             <Label Text="Dia do pagamento" Style="{StaticResource FieldCaption}" />
                             <Picker AutomationId="SetupSalaryDayPicker"
                                     Title="Dia do pagamento"
@@ -693,7 +693,7 @@
 
                     <VerticalStackLayout AutomationId="SetupAdvanceFields" Spacing="12" IsVisible="{Binding IsSalarySplit}">
                         <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
-                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                            <VerticalStackLayout Grid.Column="0" Style="{StaticResource FieldColumn}">
                                 <Label Text="Adiantamento (vale)" Style="{StaticResource FieldCaption}" />
                                 <Entry AutomationId="SetupAdvanceEntry" Keyboard="Numeric">
                                     <Entry.Behaviors>
@@ -701,7 +701,7 @@
                                     </Entry.Behaviors>
                                 </Entry>
                             </VerticalStackLayout>
-                            <VerticalStackLayout Grid.Column="1" Spacing="2">
+                            <VerticalStackLayout Grid.Column="1" Style="{StaticResource FieldColumn}">
                                 <Label Text="Dia do adiantamento" Style="{StaticResource FieldCaption}" />
                                 <Picker AutomationId="SetupAdvanceDayPicker"
                                         Title="Dia do adiantamento"
@@ -831,7 +831,7 @@
                             <VerticalStackLayout Spacing="12">
                                 <Entry AutomationId="SetupHomeNameEntry" Placeholder="Nome (ex.: Apartamento do centro)" Text="{Binding NewHomeName}" MaxLength="30" />
                                 <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="0" Style="{StaticResource FieldColumn}">
                                         <Label Text="Financiamento (mensal)" Style="{StaticResource FieldCaption}" />
                                         <Entry AutomationId="SetupHomeFinancingEntry" Keyboard="Numeric">
                                             <Entry.Behaviors>
@@ -839,7 +839,7 @@
                                             </Entry.Behaviors>
                                         </Entry>
                                     </VerticalStackLayout>
-                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="1" Style="{StaticResource FieldColumn}">
                                         <Label Text="Vencimento" Style="{StaticResource FieldCaption}" />
                                         <Picker AutomationId="SetupHomeFinancingDueDayPicker"
                                                 Title="Vencimento"
@@ -850,14 +850,14 @@
                                 </Grid>
                                 <!-- A financing already in progress: "9 de 120" falls this month and it ends on the last one -->
                                 <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="0" Style="{StaticResource FieldColumn}">
                                         <Label Text="Parcela atual" Style="{StaticResource FieldCaption}" />
                                         <Entry AutomationId="SetupHomeFinancingCurrentInstallmentEntry"
                                                Placeholder="ex.: 9"
                                                Text="{Binding NewHomeFinancingCurrentInstallment}"
                                                Keyboard="Numeric" />
                                     </VerticalStackLayout>
-                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="1" Style="{StaticResource FieldColumn}">
                                         <Label Text="Nº de parcelas" Style="{StaticResource FieldCaption}" />
                                         <Entry AutomationId="SetupHomeFinancingTotalInstallmentsEntry"
                                                Placeholder="ex.: 120"
@@ -869,7 +869,7 @@
                                        Text="Com as parcelas, o financiamento mostra &quot;9/120&quot; e termina na última. Sem elas, ele entra todo mês." />
                                 <Label Text="IPTU (imposto anual)" FontSize="14" FontAttributes="Bold" />
                                 <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="0" Style="{StaticResource FieldColumn}">
                                         <Label Text="Valor de cada parcela" Style="{StaticResource FieldCaption}" />
                                         <Entry AutomationId="SetupHomeIptuEntry" Keyboard="Numeric">
                                             <Entry.Behaviors>
@@ -877,7 +877,7 @@
                                             </Entry.Behaviors>
                                         </Entry>
                                     </VerticalStackLayout>
-                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="1" Style="{StaticResource FieldColumn}">
                                         <Label Text="Parcelas" Style="{StaticResource FieldCaption}" />
                                         <Picker AutomationId="SetupHomeIptuInstallmentsPicker"
                                                 Title="Parcelas"
@@ -887,7 +887,7 @@
                                     </VerticalStackLayout>
                                 </Grid>
                                 <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="0" Style="{StaticResource FieldColumn}">
                                         <Label Text="Primeiro mês" Style="{StaticResource FieldCaption}" />
                                         <Picker AutomationId="SetupHomeIptuMonthPicker"
                                                 Title="Primeiro mês"
@@ -1060,7 +1060,7 @@
                             IsVisible="{Binding IsCarInsurancePaymentVisible}">
                         <VerticalStackLayout Spacing="8">
                             <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
-                                <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <VerticalStackLayout Grid.Column="0" Style="{StaticResource FieldColumn}">
                                     <Label Text="Pagamento do seguro" Style="{StaticResource FieldCaption}" />
                                     <Picker AutomationId="SetupCarInsurancePaymentPicker"
                                             Title="Pagamento do seguro"
@@ -1068,7 +1068,7 @@
                                             ItemDisplayBinding="{Binding ., Converter={x:Static converters:YearlyPaymentToLabelConverter.Instance}, x:DataType=x:Int32}"
                                             SelectedItem="{Binding CarInsurance.YearlyInstallments}" />
                                 </VerticalStackLayout>
-                                <VerticalStackLayout Grid.Column="1" Spacing="2" IsVisible="{Binding CarInsurance.IsPaidYearly}">
+                                <VerticalStackLayout Grid.Column="1" Style="{StaticResource FieldColumn}" IsVisible="{Binding CarInsurance.IsPaidYearly}">
                                     <Label Text="Primeiro mês" Style="{StaticResource FieldCaption}" />
                                     <Picker AutomationId="SetupCarInsuranceMonthPicker"
                                             Title="Primeiro mês"
@@ -1113,7 +1113,7 @@
                                 <Entry AutomationId="SetupCarNameEntry" Placeholder="Nome (ex.: Onix)" Text="{Binding NewCarName}" MaxLength="30" />
                                 <Label Text="IPVA" FontSize="14" FontAttributes="Bold" />
                                 <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="0" Style="{StaticResource FieldColumn}">
                                         <Label Text="Valor de cada parcela" Style="{StaticResource FieldCaption}" />
                                         <Entry AutomationId="SetupCarIpvaEntry" Keyboard="Numeric">
                                             <Entry.Behaviors>
@@ -1121,7 +1121,7 @@
                                             </Entry.Behaviors>
                                         </Entry>
                                     </VerticalStackLayout>
-                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="1" Style="{StaticResource FieldColumn}">
                                         <Label Text="Parcelas" Style="{StaticResource FieldCaption}" />
                                         <Picker AutomationId="SetupCarIpvaInstallmentsPicker"
                                                 Title="Parcelas"
@@ -1131,7 +1131,7 @@
                                     </VerticalStackLayout>
                                 </Grid>
                                 <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="0" Style="{StaticResource FieldColumn}">
                                         <Label Text="Primeiro mês" Style="{StaticResource FieldCaption}" />
                                         <Picker AutomationId="SetupCarIpvaMonthPicker"
                                                 Title="Primeiro mês"
@@ -1142,7 +1142,7 @@
                                 </Grid>
                                 <Label Text="Licenciamento" FontSize="14" FontAttributes="Bold" />
                                 <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="0" Style="{StaticResource FieldColumn}">
                                         <Label Text="Valor" Style="{StaticResource FieldCaption}" />
                                         <Entry AutomationId="SetupCarLicensingEntry" Keyboard="Numeric">
                                             <Entry.Behaviors>
@@ -1150,7 +1150,7 @@
                                             </Entry.Behaviors>
                                         </Entry>
                                     </VerticalStackLayout>
-                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="1" Style="{StaticResource FieldColumn}">
                                         <Label Text="Mês" Style="{StaticResource FieldCaption}" />
                                         <Picker AutomationId="SetupCarLicensingMonthPicker"
                                                 Title="Mês"

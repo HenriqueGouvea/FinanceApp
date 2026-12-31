@@ -69,6 +69,16 @@ public class PartialPaymentPopupObject
         return this;
     }
 
+    /// <summary>
+    /// Picks the account, card or voucher this payment was made with.
+    /// </summary>
+    public PartialPaymentPopupObject SelectSource(string name)
+    {
+        _session.CloseKeyboardWithDone();
+        PayEntryPopupObject.PickSource(_session, name);
+        return this;
+    }
+
     public void Save()
     {
         _session.CloseKeyboardWithDone();

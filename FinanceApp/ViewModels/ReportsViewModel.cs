@@ -52,12 +52,20 @@ public partial class ReportsViewModel : ObservableObject
     bool categoriesExceedTotal;
 
     /// <summary>
-    /// The category tapped in the table, the chart or its legend, whose entries are listed under the report; null when none.
+    /// The categories tapped in the table, the chart or its legend, in the report's order: their entries are listed
+    /// and added up under it.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedRow))]
+    [NotifyPropertyChangedFor(nameof(HasSelection))]
     [NotifyPropertyChangedFor(nameof(ShowsSelectHint))]
-    CategoryReportRow? selectedRow;
+    [NotifyPropertyChangedFor(nameof(SelectionTitle))]
+    [NotifyPropertyChangedFor(nameof(SelectionIcon))]
+    [NotifyPropertyChangedFor(nameof(SelectionColor))]
+    [NotifyPropertyChangedFor(nameof(SelectionEntries))]
+    [NotifyPropertyChangedFor(nameof(SelectionAmount))]
+    [NotifyPropertyChangedFor(nameof(SelectionCountLabel))]
+    [NotifyPropertyChangedFor(nameof(SelectionSharesEntries))]
+    IReadOnlyList<CategoryReportRow> selectedRows = [];
 
     public ReportsViewModel(IFinanceService financeService, TimeProvider timeProvider)
     {
@@ -85,12 +93,41 @@ public partial class ReportsViewModel : ObservableObject
     public string TotalLabel => IsOutcome ? "Despesas do mês" : "Receitas do mês";
     public string EmptyLabel => IsOutcome ? "Nenhuma despesa neste mês." : "Nenhuma receita neste mês.";
 
-    public bool HasSelectedRow => SelectedRow is not null;
-    public bool ShowsSelectHint => HasRows && !HasSelectedRow;
+    public bool HasSelection => SelectedRows.Count > 0;
+    public bool ShowsSelectHint => HasRows && !HasSelection;
+    public string SelectionTitle => string.Join(" + ", SelectedRows.Select(r => r.Name));
+    public string SelectionIcon => SelectedRows.Count == 1 ? SelectedRows[0].Icon : UncategorizedIcon;
+    public string SelectionColor => SelectedRows.Count == 1 ? SelectedRows[0].Color : UncategorizedColor;
+    /// <summary>
+    /// The entries of every selected category, the largest first, each listed once.
+    /// </summary>
+    public IReadOnlyList<CategoryReportEntry> SelectionEntries { get; private set; } = [];
+    /// <summary>
+    /// What the selected categories add up to, counting once an entry that is in several of them.
+    /// </summary>
+    public decimal SelectionAmount => SelectionEntries.Sum(e => e.Amount);
+    public string SelectionCountLabel => SelectedRows.Count > 1
+        ? $"{SelectedRows.Count} categorias · {CategoryReportRow.CountLabel(SelectionEntries.Count)}"
+        : CategoryReportRow.CountLabel(SelectionEntries.Count);
+    public bool SelectionSharesEntries => SelectedRows.Sum(r => r.Entries.Count) > SelectionEntries.Count;
+
+    partial void OnSelectedRowsChanged(IReadOnlyList<CategoryReportRow> value)
+    {
+        foreach (var row in Rows)
+            row.IsSelected = value.Contains(row);
+
+        SelectionEntries =
+        [
+            .. value.SelectMany(r => r.Entries)
+                .DistinctBy(e => e.EntryId)
+                .OrderByDescending(e => e.Amount)
+                .ThenBy(e => e.Description, StringComparer.CurrentCultureIgnoreCase)
+        ];
+    }
 
     partial void OnEntryTypeChanged(FinancialEntryType value)
     {
-        SelectedRow = null;
+        SelectedRows = [];
         BuildRows();
     }
 
@@ -126,13 +163,14 @@ public partial class ReportsViewModel : ObservableObject
     void SelectView(ReportView value) => View = value;
 
     /// <summary>
-    /// Lists the tapped category's entries; tapping it again hides them.
+    /// Adds the tapped category to the selection, or takes it out when it is already in.
     /// </summary>
     [RelayCommand]
-    void SelectRow(CategoryReportRow? row) => SelectedRow = row is null || ReferenceEquals(row, SelectedRow) ? null : row;
+    void ToggleRow(CategoryReportRow row) =>
+        SelectedRows = [.. Rows.Where(r => ReferenceEquals(r, row) ? !r.IsSelected : r.IsSelected)];
 
     [RelayCommand]
-    void CloseSelectedRow() => SelectedRow = null;
+    void ClearSelection() => SelectedRows = [];
 
     private async Task LoadMonthAsync(DateTime target)
     {
@@ -168,9 +206,9 @@ public partial class ReportsViewModel : ObservableObject
                 Entries = [.. t.Entries.Select(CategoryReportEntry.From)]
             })
         ];
-        // After a reload (another month, or back from "Início"), the same category stays open if it is still there.
-        var selectedId = SelectedRow?.CategoryId;
-        SelectedRow = SelectedRow is null ? null : Rows.FirstOrDefault(r => r.CategoryId == selectedId);
+        // After a reload (another month, or back from "Início"), the same categories stay selected if they are still there.
+        var selectedIds = SelectedRows.Select(r => r.CategoryId).ToHashSet();
+        SelectedRows = [.. Rows.Where(r => selectedIds.Contains(r.CategoryId))];
         MonthTotal = _report.MonthTotalOf(EntryType);
         CategoriesExceedTotal = sum > MonthTotal;
     }

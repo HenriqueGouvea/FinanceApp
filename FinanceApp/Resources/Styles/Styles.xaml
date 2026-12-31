@@ -205,6 +205,13 @@
         <Setter Property="TextColor" Value="{StaticResource Muted}" />
     </Style>
 
+    <!-- One of the fields side by side in a row: they line up at the bottom, so a caption that wraps onto a second line
+         (a long text, a larger system font) doesn't push its field below the one beside it -->
+    <Style x:Key="FieldColumn" TargetType="VerticalStackLayout">
+        <Setter Property="Spacing" Value="2" />
+        <Setter Property="VerticalOptions" Value="End" />
+    </Style>
+
     <!-- Small muted explanation under a field or switch -->
     <Style x:Key="Hint" TargetType="Label">
         <Setter Property="FontSize" Value="12" />

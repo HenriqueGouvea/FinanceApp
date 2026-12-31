@@ -13,6 +13,26 @@ public class FinanceService : IFinanceService
         $"JOIN {nameof(PaymentSource)} s ON s.{nameof(PaymentSource.Id)} = e.{nameof(FinancialEntry.PaymentSourceId)} " +
         $"WHERE e.{nameof(FinancialEntry.EntryType)} = ? AND s.{nameof(PaymentSource.Type)} = ?";
 
+    // The payments of a month made with a known account, oldest first.
+    private const string MonthPaymentsWithSourceSql =
+        $"SELECT p.* FROM {nameof(FinancialPayment)} p " +
+        $"JOIN {nameof(FinancialMonthlyEntry)} m ON m.{nameof(FinancialMonthlyEntry.Id)} = p.{nameof(FinancialPayment.FinancialMonthlyEntryId)} " +
+        $"WHERE m.{nameof(FinancialMonthlyEntry.Year)} = ? AND m.{nameof(FinancialMonthlyEntry.Month)} = ? " +
+        $"AND p.{nameof(FinancialPayment.PaymentSourceId)} IS NOT NULL " +
+        $"ORDER BY p.{nameof(FinancialPayment.Date)}, p.{nameof(FinancialPayment.Id)}";
+
+    // The account of the entry's latest payment, or the one its latest month was settled with.
+    private const string LastPaymentSourceSql =
+        $"SELECT {nameof(FinancialPayment.PaymentSourceId)} FROM (" +
+        $"SELECT m.{nameof(FinancialMonthlyEntry.PaymentSourceId)}, m.{nameof(FinancialMonthlyEntry.Year)}, m.{nameof(FinancialMonthlyEntry.Month)}, 1 AS Settled, 0 AS PaymentDate, 0 AS PaymentId " +
+        $"FROM {nameof(FinancialMonthlyEntry)} m " +
+        $"WHERE m.{nameof(FinancialMonthlyEntry.FinancialEntryId)} = ? AND m.{nameof(FinancialMonthlyEntry.PaymentSourceId)} IS NOT NULL " +
+        $"UNION ALL SELECT p.{nameof(FinancialPayment.PaymentSourceId)}, m.{nameof(FinancialMonthlyEntry.Year)}, m.{nameof(FinancialMonthlyEntry.Month)}, 0, p.{nameof(FinancialPayment.Date)}, p.{nameof(FinancialPayment.Id)} " +
+        $"FROM {nameof(FinancialPayment)} p " +
+        $"JOIN {nameof(FinancialMonthlyEntry)} m ON m.{nameof(FinancialMonthlyEntry.Id)} = p.{nameof(FinancialPayment.FinancialMonthlyEntryId)} " +
+        $"WHERE m.{nameof(FinancialMonthlyEntry.FinancialEntryId)} = ? AND p.{nameof(FinancialPayment.PaymentSourceId)} IS NOT NULL) " +
+        $"ORDER BY {nameof(FinancialMonthlyEntry.Year)} DESC, {nameof(FinancialMonthlyEntry.Month)} DESC, Settled DESC, PaymentDate DESC, PaymentId DESC LIMIT 1";
+
     private readonly IDatabaseContext _context;
     private readonly ICategoryService _categoryService;
     private readonly IPaymentSourceService _paymentSourceService;
@@ -50,6 +70,8 @@ public class FinanceService : IFinanceService
 
         var sources = await _paymentSourceService.GetAllAsync();
         var sourceLookup = sources.ToDictionary(s => s.Id);
+        var paymentsByRecord = (await db.QueryAsync<FinancialPayment>(MonthPaymentsWithSourceSql, year, month))
+            .ToLookup(p => p.FinancialMonthlyEntryId);
 
         var projections = new List<MonthlyEntryProjection>();
 
@@ -86,7 +108,8 @@ public class FinanceService : IFinanceService
                     AllowsPartialPayment: template.AllowsPartialPayment,
                     DueDate: dueDate,
                     PaymentSource: source,
-                    BillPaymentAccount: billAccount
+                    BillPaymentAccount: billAccount,
+                    PaidWith: GetPaidWith(record, status, source, paidAmount, [.. paymentsByRecord[record.Id]], sourceLookup)
                 ));
             }
             else
@@ -112,6 +135,21 @@ public class FinanceService : IFinanceService
         }
 
         return projections;
+    }
+
+    // The sources of the month's payments, then the one that settled the rest (the entry's own, unless another was picked).
+    private static ValueList<PaymentSource>? GetPaidWith(
+        FinancialMonthlyEntry record, FinancialMonthlyEntryStatus status, PaymentSource? entrySource, decimal paidAmount,
+        IReadOnlyList<FinancialPayment> payments, Dictionary<int, PaymentSource> sources)
+    {
+        var ids = payments.Select(p => p.PaymentSourceId).ToList();
+        if (record.PaymentSourceId is not null)
+            ids.Add(record.PaymentSourceId);
+        else if (status == FinancialMonthlyEntryStatus.Paid && ids.Count > 0 && paidAmount > payments.Sum(p => p.Amount))
+            ids.Add(entrySource?.Id);
+
+        var paidWith = ids.OfType<int>().Distinct().Select(sources.GetValueOrDefault).OfType<PaymentSource>().ToList();
+        return paidWith.Count > 0 ? new ValueList<PaymentSource>(paidWith) : null;
     }
 
     public async Task<FinancialEntry?> GetEntryByIdAsync(int id)
@@ -272,6 +310,37 @@ public class FinanceService : IFinanceService
     public Task SetEntryStatusAsync(int entryId, int year, int month, FinancialMonthlyEntryStatus status) =>
         InTransactionAsync(conn => SetEntryStatus(conn, entryId, year, month, status));
 
+    public Task PayEntryAsync(int entryId, int year, int month, decimal? totalAmount, int? paymentSourceId) =>
+        InTransactionAsync(conn =>
+        {
+            var template = conn.Table<FinancialEntry>().Where(e => e.Id == entryId).FirstOrDefault();
+            if (template is null)
+                return;
+
+            var record = GetOrCreateMonthlyRecord(conn, entryId, year, month);
+            var plannedAmount = record.OverrideAmount ?? template.Amount;
+            var total = Math.Max(totalAmount ?? plannedAmount, record.PaidAmount ?? 0);
+            record.Status = FinancialMonthlyEntryStatus.Paid;
+            record.PaidAmount = total == plannedAmount ? null : total;
+            record.PaymentSourceId = paymentSourceId;
+            Upsert(conn, record);
+        });
+
+    public async Task<int?> GetLastPaymentSourceIdAsync(int entryId)
+    {
+        var db = await _context.GetConnectionAsync();
+        return await db.ExecuteScalarAsync<int?>(LastPaymentSourceSql, entryId, entryId);
+    }
+
+    public async Task<int?> GetSettlementSourceIdAsync(int entryId, int year, int month)
+    {
+        var db = await _context.GetConnectionAsync();
+        var record = await db.Table<FinancialMonthlyEntry>()
+            .Where(r => r.FinancialEntryId == entryId && r.Year == year && r.Month == month)
+            .FirstOrDefaultAsync();
+        return record?.PaymentSourceId;
+    }
+
     public async Task SetCreditCardBillStatusAsync(int cardId, int year, int month, FinancialMonthlyEntryStatus status)
     {
         var entries = await GetMergedEntriesForMonthAsync(year, month);
@@ -298,6 +367,7 @@ public class FinanceService : IFinanceService
         record.PaidAmount = status == FinancialMonthlyEntryStatus.Paid && record.PaidAmount > plannedAmount
             ? record.PaidAmount
             : null;
+        record.PaymentSourceId = null;
 
         Upsert(conn, record);
 
@@ -355,8 +425,8 @@ public class FinanceService : IFinanceService
                 yield return target;
     }
 
-    // The month's amounts: what was planned, the actual amount (paying more than planned, e.g. an estimated bill
-    // that came higher, raises it) and what was paid so far.
+    // The month's amounts: what was planned, the actual amount (paying more than planned raises it, and a settled month
+    // costs what was confirmed when paying it, e.g. an estimated bill that came lower) and what was paid so far.
     private static (decimal Planned, decimal Effective, decimal Paid, FinancialMonthlyEntryStatus Status) GetMonthAmounts(
         FinancialEntry template, FinancialMonthlyEntry? record)
     {
@@ -365,7 +435,9 @@ public class FinanceService : IFinanceService
 
         var plannedAmount = record.OverrideAmount ?? template.Amount;
         var status = GetEffectiveStatus(record);
-        var effectiveAmount = Math.Max(plannedAmount, record.PaidAmount ?? 0);
+        var effectiveAmount = status == FinancialMonthlyEntryStatus.Paid && record.PaidAmount is { } settledAmount
+            ? settledAmount
+            : Math.Max(plannedAmount, record.PaidAmount ?? 0);
         var paidAmount = status switch
         {
             FinancialMonthlyEntryStatus.Paid => effectiveAmount,
@@ -380,7 +452,7 @@ public class FinanceService : IFinanceService
         // Typing a total below the planned amount reopens a settled month.
         UpdatePaidAmountAsync(entryId, year, month, (_, _) => paidAmount, reopensBelowPlanned: true);
 
-    public Task AddPaymentAsync(int entryId, int year, int month, decimal amount, DateTime date, string description) =>
+    public Task AddPaymentAsync(int entryId, int year, int month, decimal amount, DateTime date, string description, int? paymentSourceId = null) =>
         UpdatePaidAmountAsync(entryId, year, month,
             (record, plannedAmount) => GetAlreadyPaid(record, plannedAmount) + amount,
             (conn, record) => conn.Insert(new FinancialPayment
@@ -388,7 +460,8 @@ public class FinanceService : IFinanceService
                 FinancialMonthlyEntryId = record.Id,
                 Amount = amount,
                 Date = date.Date,
-                Description = description
+                Description = description,
+                PaymentSourceId = paymentSourceId
             }));
 
     public async Task<IReadOnlyList<FinancialPayment>> GetPaymentsAsync(int entryId, int year, int month)
@@ -447,6 +520,8 @@ public class FinanceService : IFinanceService
         var plannedAmount = record.OverrideAmount ?? template.Amount;
         var paidAmount = newPaidAmount(record, plannedAmount);
         var isCleared = paidAmount <= 0;
+        // Settled for less than planned (an estimate confirmed lower), so what was paid is the month's actual amount.
+        var isSettledBelowPlanned = record.Status == FinancialMonthlyEntryStatus.Paid && record.PaidAmount < plannedAmount;
 
         if (isCleared)
         {
@@ -459,11 +534,15 @@ public class FinanceService : IFinanceService
                 record.Status = FinancialMonthlyEntryStatus.PartiallyPaid;
 
             // A settled month within its planned amount is just "the whole amount paid".
-            record.PaidAmount = record.Status == FinancialMonthlyEntryStatus.Paid && paidAmount <= plannedAmount
+            record.PaidAmount = record.Status == FinancialMonthlyEntryStatus.Paid && paidAmount <= plannedAmount && !isSettledBelowPlanned
                 ? null
                 : paidAmount;
             record.Status = GetEffectiveStatus(record);
         }
+
+        // The account belongs to the settlement: a month that is open again has none.
+        if (record.Status != FinancialMonthlyEntryStatus.Paid)
+            record.PaymentSourceId = null;
 
         Upsert(conn, record);
 

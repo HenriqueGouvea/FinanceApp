@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- What "Pagar"/"Receber" still needs to know: the actual amount of an estimated entry and the account of one with none -->
+<toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:toolkit="clr-namespace:CommunityToolkit.Maui.Views;assembly=CommunityToolkit.Maui"
+               xmlns:vm="clr-namespace:FinanceApp.ViewModels"
+               xmlns:views="clr-namespace:FinanceApp.Views"
+               xmlns:behaviors="clr-namespace:FinanceApp.Behaviors"
+               x:Class="FinanceApp.Views.PayEntryPopup"
+               x:DataType="vm:PayEntryViewModel">
+
+    <Border Style="{StaticResource PopupCard}" WidthRequest="310">
+        <VerticalStackLayout Spacing="12">
+            <VerticalStackLayout HorizontalOptions="Center">
+                <Label AutomationId="PayEntryTitleLabel" Text="{Binding Title}" Style="{StaticResource PopupTitle}" />
+                <Label AutomationId="PayEntryDescriptionLabel"
+                       Text="{Binding Description}"
+                       FontSize="14"
+                       TextColor="{StaticResource Muted}"
+                       HorizontalOptions="Center" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="2" IsVisible="{Binding AsksAmount}">
+                <Label Text="{Binding AmountLabel}" Style="{StaticResource FieldCaption}" />
+                <Entry AutomationId="PayEntryAmountEntry"
+                       Placeholder="{Binding AmountLabel}"
+                       Keyboard="Numeric">
+                    <Entry.Behaviors>
+                        <behaviors:CurrencyMaskBehavior Value="{Binding Amount}" />
+                    </Entry.Behaviors>
+                </Entry>
+                <Label AutomationId="PayEntryAmountHintLabel" Text="{Binding AmountHint}" Style="{StaticResource Hint}" />
+                <Label AutomationId="PayEntryBelowPaidLabel"
+                       Text="O total não pode ser menor que o que já foi registrado."
+                       FontSize="12"
+                       FontAttributes="Bold"
+                       TextColor="{StaticResource Outcome}"
+                       IsVisible="{Binding IsBelowPaidAmount}" />
+            </VerticalStackLayout>
+
+            <ContentView IsVisible="{Binding AsksSource}">
+                <views:PaymentSourceChoiceView BindingContext="{Binding Source}" />
+            </ContentView>
+
+            <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,8,0,0">
+                <Button Grid.Column="0" AutomationId="CancelPayEntryButton" Text="Cancelar" Clicked="OnCancelClicked" Style="{StaticResource SecondaryButton}" />
+                <Button Grid.Column="1" AutomationId="ConfirmPayEntryButton" Text="{Binding Title}" Command="{Binding SaveCommand}" />
+            </Grid>
+        </VerticalStackLayout>
+    </Border>
+</toolkit:Popup>

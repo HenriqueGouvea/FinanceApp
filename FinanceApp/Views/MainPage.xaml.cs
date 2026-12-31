@@ -157,9 +157,33 @@ public partial class MainPage : ContentPage
     private async void OnToggleStatusClicked(object? sender, TappedEventArgs e)
     {
         if (GetProjection(sender) is not { } projection) return;
-        if (BindingContext is not MainViewModel mainVm) return;
+        if (BindingContext is not MainViewModel { SelectedMonth: { } month } mainVm) return;
 
-        await mainVm.ToggleEntryStatusAsync(projection);
+        if (projection.IsPaid)
+        {
+            await mainVm.ToggleEntryStatusAsync(projection);
+            return;
+        }
+
+        month.HideEntryActions();
+
+        var popup = Resolve<PayEntryPopup>();
+        var vm = (PayEntryViewModel)popup.BindingContext;
+
+        // Nothing to confirm (a fixed amount, paid with the entry's own account): paid at once.
+        if (!await vm.PrepareAsync(projection, month.Date))
+        {
+            await mainVm.ToggleEntryStatusAsync(projection);
+            return;
+        }
+
+        vm.SetSaveCallback(async () =>
+        {
+            await popup.CloseAsync();
+            await mainVm.RefreshAllAsync();
+        });
+
+        await this.ShowPopupAsync(popup);
     }
 
     private async void OnPartialPaymentClicked(object? sender, TappedEventArgs e)
@@ -172,7 +196,7 @@ public partial class MainPage : ContentPage
         var popup = Resolve<PartialPaymentPopup>();
         var vm = (PartialPaymentViewModel)popup.BindingContext;
 
-        vm.Prepare(projection, month.Date);
+        await vm.PrepareAsync(projection, month.Date);
         vm.SetSaveCallback(async () =>
         {
             await popup.CloseAsync();

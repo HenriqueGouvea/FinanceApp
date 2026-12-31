@@ -6,6 +6,16 @@ namespace FinanceApp.UITests.Infrastructure;
 /// </summary>
 public static class DeviceFiles
 {
+    /// <summary>
+    /// Writes the app's preferences with only this one set. The app must be stopped, right after its data was wiped.
+    /// </summary>
+    public static void WritePreference(string key, bool value)
+    {
+        var xml = $"<map><boolean name=\"{key}\" value=\"{(value ? "true" : "false")}\" /></map>";
+        var path = $"shared_prefs/{E2ESettings.AppPackage}_preferences.xml";
+        DeviceDatabase.RunAdb("shell", $"echo '{xml}' | run-as {E2ESettings.AppPackage} sh -c 'mkdir -p shared_prefs && cat > {path}'");
+    }
+
     private const string DownloadsFolder = "/sdcard/Download";
 
     /// <summary>

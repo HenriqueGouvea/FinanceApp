@@ -6,16 +6,28 @@ namespace FinanceApp.Controls;
 /// The category report's chart: a pie (a donut, each slice a category's share) or columns (each as tall as its
 /// category's total against the largest one), in the categories' colors. The legend under it names them.
 /// </summary>
-public class CategoryChart : GraphicsView
+public class CategoryChart : Grid
 {
+    // Touches go to this grid instead: on Android, a scroll that starts on a GraphicsView crashes the app
+    // (IndexOutOfRangeException in MAUI's PlatformTouchGraphicsView.TouchesMoved).
+    private readonly GraphicsView _canvas = new() { InputTransparent = true };
+
     public static readonly BindableProperty RowsProperty = BindableProperty.Create(
         nameof(Rows), typeof(IReadOnlyList<CategoryReportRow>), typeof(CategoryChart), Array.Empty<CategoryReportRow>(),
-        propertyChanged: (bindable, _, _) => ((CategoryChart)bindable).Invalidate());
+        propertyChanged: (bindable, _, _) => ((CategoryChart)bindable)._canvas.Invalidate());
 
     public static readonly BindableProperty IsPieProperty = BindableProperty.Create(
         nameof(IsPie), typeof(bool), typeof(CategoryChart), true,
-        propertyChanged: (bindable, _, _) => ((CategoryChart)bindable).Invalidate());
+        propertyChanged: (bindable, _, _) => ((CategoryChart)bindable)._canvas.Invalidate());
 
+    /// <summary>
+    /// The rows picked by the user: while there are any, the other slices or columns fade.
+    /// </summary>
+    public static readonly BindableProperty SelectedRowsProperty = BindableProperty.Create(
+        nameof(SelectedRows), typeof(IReadOnlyList<CategoryReportRow>), typeof(CategoryChart), Array.Empty<CategoryReportRow>(),
+        propertyChanged: (bindable, _, _) => ((CategoryChart)bindable)._canvas.Invalidate());
+
+    private const float FadedAlpha = 0.3f;
     private const float ColumnGap = 10;
     private const float DonutHole = 0.55f;
 
@@ -23,6 +35,12 @@ public class CategoryChart : GraphicsView
     {
         get => (IReadOnlyList<CategoryReportRow>)GetValue(RowsProperty);
         set => SetValue(RowsProperty, value);
+    }
+
+    public IReadOnlyList<CategoryReportRow> SelectedRows
+    {
+        get => (IReadOnlyList<CategoryReportRow>)GetValue(SelectedRowsProperty);
+        set => SetValue(SelectedRowsProperty, value);
     }
 
     public bool IsPie
@@ -33,7 +51,8 @@ public class CategoryChart : GraphicsView
 
     public CategoryChart()
     {
-        Drawable = new ChartDrawable(this);
+        _canvas.Drawable = new ChartDrawable(this);
+        Add(_canvas);
         var tap = new TapGestureRecognizer();
         tap.Tapped += OnTapped;
         GestureRecognizers.Add(tap);
@@ -154,8 +173,11 @@ public class CategoryChart : GraphicsView
         return [.. amounts.Select(a => max > 0 && a > 0 ? (double)(a / max) : 0)];
     }
 
-    private static Color ColorOf(CategoryReportRow row) =>
-        Color.TryParse(row.Color, out var color) ? color : Colors.Gray;
+    private Color ColorOf(CategoryReportRow row)
+    {
+        var color = Color.TryParse(row.Color, out var parsed) ? parsed : Colors.Gray;
+        return SelectedRows.Count == 0 || SelectedRows.Contains(row) ? color : color.WithAlpha(FadedAlpha);
+    }
 
     private sealed class ChartDrawable(CategoryChart chart) : IDrawable
     {
@@ -172,7 +194,7 @@ public class CategoryChart : GraphicsView
                 DrawColumns(canvas, dirtyRect, rows, amounts);
         }
 
-        private static void DrawPie(ICanvas canvas, RectF rect, IReadOnlyList<CategoryReportRow> rows, IReadOnlyList<decimal> amounts)
+        private void DrawPie(ICanvas canvas, RectF rect, IReadOnlyList<CategoryReportRow> rows, IReadOnlyList<decimal> amounts)
         {
             var size = Math.Min(rect.Width, rect.Height);
             var radius = size / 2;
@@ -185,7 +207,7 @@ public class CategoryChart : GraphicsView
                 if (sweep <= 0)
                     continue;
 
-                canvas.FillColor = ColorOf(rows[i]);
+                canvas.FillColor = chart.ColorOf(rows[i]);
                 if (sweep >= 359.99f)
                 {
                     canvas.FillCircle(center, radius);
@@ -206,7 +228,7 @@ public class CategoryChart : GraphicsView
             canvas.FillCircle(center, radius * DonutHole);
         }
 
-        private static void DrawColumns(ICanvas canvas, RectF rect, IReadOnlyList<CategoryReportRow> rows, IReadOnlyList<decimal> amounts)
+        private void DrawColumns(ICanvas canvas, RectF rect, IReadOnlyList<CategoryReportRow> rows, IReadOnlyList<decimal> amounts)
         {
             var heights = GetColumnHeights(amounts);
             var (x, width) = GetColumnLayout(rect, rows.Count);
@@ -220,7 +242,7 @@ public class CategoryChart : GraphicsView
                 var height = (float)(heights[i] * (rect.Height - 1));
                 if (height > 0)
                 {
-                    canvas.FillColor = ColorOf(rows[i]);
+                    canvas.FillColor = chart.ColorOf(rows[i]);
                     canvas.FillRoundedRectangle(x, rect.Bottom - 1 - height, width, height, Math.Min(6, width / 4), Math.Min(6, width / 4), 0, 0);
                 }
                 x += width + ColumnGap;

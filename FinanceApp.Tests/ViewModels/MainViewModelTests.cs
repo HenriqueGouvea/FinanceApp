@@ -715,6 +715,43 @@ public class MainViewModelTests
         _preferencesService.Received(1).Set("show_month_swipe_hint", false);
     }
 
+    // --- Hold hint ---
+
+    [Fact]
+    public async Task ShowHoldHint_EntryHeld_LeavesForGoodOnceItsActionsClose()
+    {
+        await _vm.InitializeAsync();
+        _vm.ShowHoldHint.Should().BeTrue();
+
+        _vm.SelectedMonth!.RevealedEntryId = 7;
+        _vm.ShowHoldHint.Should().BeTrue("removing it now would move the row from under the finger");
+        _vm.SelectedMonth.HideEntryActions();
+
+        _vm.ShowHoldHint.Should().BeFalse();
+        _preferencesService.Received(1).Set("show_entry_hold_hint", false);
+    }
+
+    [Fact]
+    public async Task DismissHoldHint_HidesItForGood()
+    {
+        await _vm.InitializeAsync();
+
+        _vm.DismissHoldHintCommand.Execute(null);
+
+        _vm.ShowHoldHint.Should().BeFalse();
+        _preferencesService.Received(1).Set("show_entry_hold_hint", false);
+    }
+
+    [Fact]
+    public async Task ShowHoldHint_ChangingMonthWithoutHoldingAnEntry_Stays()
+    {
+        await _vm.InitializeAsync();
+
+        _vm.GoToNextMonthCommand.Execute(null);
+
+        _vm.ShowHoldHint.Should().BeTrue();
+    }
+
     private static MonthlyEntryProjection MakeProjection(int entryId) => new(
         FinancialEntryId: entryId,
         FinancialMonthlyEntryId: null,

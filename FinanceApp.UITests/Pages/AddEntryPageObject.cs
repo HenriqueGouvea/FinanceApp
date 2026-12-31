@@ -36,6 +36,8 @@ public class AddEntryPageObject
     private static readonly By PaymentRow = AppSession.AutomationId("PaymentRow");
     private static readonly By PaymentDate = AppSession.AutomationId("PaymentDateLabel");
     private static readonly By PaymentDescription = AppSession.AutomationId("PaymentDescriptionLabel");
+    private static readonly By PaymentSource = AppSession.AutomationId("PaymentSourceLabel");
+    private const string SettlementNoteId = "SettlementNoteLabel";
     private static readonly By PaymentAmount = AppSession.AutomationId("PaymentAmountLabel");
     private static readonly By DeletePaymentButton = AppSession.AutomationId("DeletePaymentButton");
     private const string SaveButtonId = "SaveEntryButton";
@@ -225,7 +227,7 @@ public class AddEntryPageObject
     }
 
     /// <summary>
-    /// Header of the month's partial payments list, or null when the month has none.
+    /// Header of the month's payments section, or null when it isn't shown.
     /// </summary>
     public string? PaymentsHeaderText => _session.TryScrollTo(PaymentsHeaderId)?.Text;
 
@@ -248,6 +250,26 @@ public class AddEntryPageObject
     }
 
     /// <summary>
+    /// The account each listed payment was made with, e.g. "🏦 Itaú" (null when not given).
+    /// </summary>
+    public IReadOnlyList<string?> PaymentSources
+    {
+        get
+        {
+            ScrollPaymentsIntoView();
+            return _session.Driver.FindElements(PaymentRow)
+                .Where(r => r.Displayed)
+                .Select(r => r.FindElements(PaymentSource).FirstOrDefault(s => s.Displayed)?.Text)
+                .ToList();
+        }
+    }
+
+    /// <summary>
+    /// The account the month was settled with, e.g. "Pago com 🏦 Itaú", or null when none was picked.
+    /// </summary>
+    public string? SettlementNoteText => _session.TryScrollTo(SettlementNoteId)?.Text;
+
+    /// <summary>
     /// Taps the ✕ of the payment with that description and waits for it to leave the list (it is only deleted on save).
     /// </summary>
     public AddEntryPageObject DeletePayment(string description)
@@ -261,11 +283,11 @@ public class AddEntryPageObject
         return this;
     }
 
-    // The list sits between the paid amount field and the category chips, so showing both shows the whole list.
+    // The list sits between the section's header and the paid amount field, so showing both shows the whole list.
     private void ScrollPaymentsIntoView()
     {
         _session.TryScrollTo(PaymentsHeaderId);
-        _session.TryScrollTo(CategoryChipsId);
+        _session.TryScrollTo(PaidAmountEntryId);
     }
 
     public AddEntryPageObject ClearPaidAmount()
