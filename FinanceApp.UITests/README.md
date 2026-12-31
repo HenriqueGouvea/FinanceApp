@@ -70,6 +70,7 @@ in the ViewModel and service tests, where it is fast and precise. In practice:
 |---|---|
 | `AddEntryTests` | One-time outcome (description focused on open, amount shown once a recurrence is picked, currency mask), recurrent income (from its start month on), installments (exactly N months, labels, total); "Cancelar", the header back button (visible after scrolling) and system back discard the entry; saving from another month starts the entry there |
 | `EditEntryTests` | Pre-filled page with locked structural fields, description/amount change in every month; back button and system back discard changes |
+| `FieldHelpTests` | A field's "?" explains it (every recurrence option; the amount's help follows the recurrence) and closing it keeps the form; locked fields of an edited entry too |
 | `DeleteEntryTests` | One-time; cancelled action sheet then *this month only*; *this and future*; *all months* |
 | `EntryActionsMenuTests` | Long press reveals the menu; tapping outside or on the entry hides it without opening the editor |
 | `EntryStatusTests` | "Pagar"/"Receber" mark the row and the summary's paid totals only that month; "Pendente" reverts them |

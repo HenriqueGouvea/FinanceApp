@@ -50,7 +50,7 @@ Ads and a premium tier don't need to be in the first release (see section 8).
 | S4 | Medium | **Balances show up in the recent apps screen.** The app locks only after 1 minute in the background, and the recent apps thumbnail shows the last screen, balances included, to anyone who opens it. | **Fixed in "Security hardening".** When a PIN is on, set `FLAG_SECURE` on the activity, or show a plain plum cover while the app is in the background. `FLAG_SECURE` also blocks screenshots, which some users want, so make it a switch in "Segurança" ("Ocultar conteúdo nos apps recentes"). It must stay off in E2E runs, which take screenshots (`AlternatingRowsTests`, timeout diagnostics). |
 | S5 | Medium | **Failed writes are silent.** `FinanceService` catches every exception when saving, deleting or paying, and only writes it to `Console`. If a write fails, the user thinks it worked. | **Fixed in "Security hardening".** Let the services throw. Catch at one place (a base command or a global handler) that shows "Não foi possível salvar. Tente de novo." and logs it. |
 | S6 | Medium | **Multi-row writes have no transaction.** `DeleteEntryAsync` (template + monthly rows + payments), `SetCreditCardBillStatusAsync` (every purchase on the bill) and the setup wizard write row by row. If the app is killed halfway, half the change stays. | **Fixed in "Security hardening".** Wrap each one in `RunInTransactionAsync`, as `CategoryService` and `PaymentSourceService` already do. |
-| S7 | Low | **The database isn't encrypted.** Android's file-based encryption protects it while the phone is locked, and other apps can't read it. A rooted phone or a forensic copy of an unlocked phone can. | Keep it as is for now. Encrypting with SQLCipher needs a key in SecureStorage, and that key isn't backed up, so a backup restored on a new phone couldn't be opened. Users would lose their data when they change phones, and without an account there is no other way back. Revisit once cloud sync (Phase 3) exists. |
+| S7 | Low | **The database isn't encrypted.** Android's file-based encryption protects it while the phone is locked, and other apps can't read it. A rooted phone or a forensic copy of an unlocked phone can. | Keep it as is for now. Encrypting with SQLCipher needs a key in SecureStorage, and that key isn't backed up, so a backup restored on a new phone couldn't be opened. Users would lose their data when they change phones, and without an account there is no other way back. Revisit once cloud sync (Phase 4) exists. |
 | S8 | Low | **The `INTERNET` permission is unused.** The app makes no network call. | If v1.0 ships without ads, remove it from Release builds. The Play listing then shows no network access, and "Funciona 100% offline: seus dados nunca saem do seu celular" becomes a selling point. Debug builds need it for deployment. |
 | S9 | Low | Biometrics use `BIOMETRIC_WEAK` and only open the UI, without unlocking a key. | Fine for an app lock (most phones' face unlock is "weak"). Document it, and don't reuse it to protect a cloud token later: that needs `BIOMETRIC_STRONG` with a `CryptoObject`. |
 | S10 | Low | Error messages go to logcat in Release (`Console.WriteLine`). | **Fixed in "Security hardening".** Covered by S5: use `ILogger` and add no provider in Release. |
@@ -72,7 +72,7 @@ privacy policy and the Data safety form must be updated every time.
 | v1.0, offline | None | Privacy policy saying exactly that. Data safety: "No data collected", "No data shared". |
 | Ads (AdMob) | Advertising ID, IP, device data (processed by Google) | Policy update, Data safety update, ads declaration, consent (section 7), `AD_ID` permission (added by the SDK). |
 | Crash reporting (Sentry, Firebase) | Crash traces, device model | Not needed for v1.0: Play Console's Android vitals already shows crashes and ANRs, without an SDK. |
-| Account and sync (Phase 3) | Everything: email, all financial data | Full LGPD program (section 6), account deletion in the app and on the web (a Play requirement for apps with accounts), access logs (Marco Civil). |
+| Account and sync (Phase 4) | Everything: email, all financial data | Full LGPD program (section 6), account deletion in the app and on the web (a Play requirement for apps with accounts), access logs (Marco Civil). |
 
 Two features were missing for users' control over their own data. They are good practice, and the second
 is a real need, because there is no account to recover data from. Both are done ("Data management" in the
@@ -153,9 +153,9 @@ login, in Portuguese, and name the developer and a contact.
 | **Taxes** | Once money comes in (AdMob or Play pays from abroad). | As an individual, income from abroad goes through the monthly *carnê-leão*. With volume, a company (ME under Simples Nacional) is usually cheaper. Software publishing activities aren't allowed for MEI. Ask an accountant before the first payout. A Play organization account also needs a D-U-N-S number. |
 | **Trademark** (INPI) | Before investing in the brand. | "Mensal" is a common word that describes a monthly finance app, so INPI may refuse it as a word-only mark. A mixed mark (logo + name) is more likely to be registered. Search [INPI's database](https://busca.inpi.gov.br) in classes 9 (software) and 36 (financial affairs) first. Fees are lower for individuals and MEI. |
 
-Open Finance (Phase 4, bank integrations): reading bank data requires being a participant authorized by the
+Open Finance (Phase 5, bank integrations): reading bank data requires being a participant authorized by the
 Banco Central, or going through a regulated aggregator (Pluggy, Belvo and others). Banco Inter's API for its own
-account holders is a narrower option. Plan this before the Phase 4 tasks.
+account holders is a narrower option. Plan this before the Phase 5 tasks.
 
 ## 8. Ads (free version)
 
@@ -198,11 +198,11 @@ before they get attached, and gets the app bad reviews in a crowded category.
 | PIN and biometrics, setup wizard | ✔ | ✔ |
 | Export / import a local backup file | ✔ | ✔ |
 | No ads | | ✔ |
-| Advanced reports (charts by category and period, Phase 3) | Current month only | ✔ every period |
+| Advanced reports (charts by category and period, Phase 4) | Current month only | ✔ every period |
 | Attachments (proof of payment, Phase 3) | | ✔ |
-| Due date reminders (Phase 3) | Push | Push + email |
-| Cloud backup, sync between devices, web app (Phase 3) | | ✔ |
-| Bank integration (Phase 4) | | ✔ |
+| Due date reminders (push in Phase 3, email in Phase 4) | Push | Push + email |
+| Cloud backup, sync between devices, web app (Phase 4) | | ✔ |
+| Bank integration (Phase 5) | | ✔ |
 
 **Price (hypothesis to validate):** R$ 9,90/month or R$ 79,90/year (about 2 months free), with a 7-day trial.
 Check what Mobills, Organizze and similar apps charge in Play before launching. Play's fee on subscriptions
@@ -219,7 +219,7 @@ is 15%.
    reviews to decide what comes next.
 2. **v1.x:** ads (section 8) plus a one-time "Remover anúncios" purchase. This is the first billing integration,
    without subscriptions yet.
-3. **Phase 3:** a subscription once there's something with a running cost (sync, web app) or clear extra value
+3. **Phase 4:** a subscription once there's something with a running cost (sync, web app) or clear extra value
    (reports, attachments, reminders).
 
 ## 10. E2E failure after merging #26

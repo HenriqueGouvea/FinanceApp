@@ -41,108 +41,145 @@
 
         <ScrollView Grid.Row="2">
         <VerticalStackLayout Spacing="14" Padding="20,14,20,24">
-            <Entry x:Name="DescriptionEntry" AutomationId="DescriptionEntry" Placeholder="Descrição" Text="{Binding Description}" />
+            <Grid ColumnDefinitions="*, 44" ColumnSpacing="4">
+                <Entry x:Name="DescriptionEntry" AutomationId="DescriptionEntry" Placeholder="Descrição" Text="{Binding Description}" />
+                <ImageButton Grid.Column="1" AutomationId="DescriptionHelpButton" Style="{StaticResource HelpButton}"
+                             CommandParameter="{x:Static models:EntryField.Description}" Clicked="OnHelpClicked"
+                             SemanticProperties.Description="Ajuda: descrição" />
+            </Grid>
 
             <!-- Entry type: swipe or tap; disabled when editing (structural field) -->
-            <Border AutomationId="EntryTypeToggle"
-                    Style="{StaticResource SegmentedControl}"
-                    IsEnabled="{Binding IsEditing, Converter={x:Static converters:InverseBoolConverter.Instance}}"
-                    Opacity="{Binding StructuralFieldsOpacity}">
-                <Border.GestureRecognizers>
-                    <SwipeGestureRecognizer Direction="Right" Command="{Binding SelectIncomeCommand}" />
-                    <SwipeGestureRecognizer Direction="Left"  Command="{Binding SelectOutcomeCommand}" />
-                </Border.GestureRecognizers>
-                <Grid ColumnDefinitions="*, *" ColumnSpacing="3">
-                    <!-- Despesa: filled in red while selected, tappable otherwise -->
-                    <Border Grid.Column="0" Style="{StaticResource SegmentOption}" BackgroundColor="{StaticResource Outcome}"
-                            IsVisible="{Binding IsIncome, Converter={x:Static converters:InverseBoolConverter.Instance}}">
-                        <Label Text="Despesa" Style="{StaticResource SegmentLabel}" TextColor="White" FontAttributes="Bold" />
-                    </Border>
-                    <Border Grid.Column="0" AutomationId="SelectOutcomeButton" Style="{StaticResource SegmentOption}"
-                            IsVisible="{Binding IsIncome}">
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding SelectOutcomeCommand}" />
-                        </Border.GestureRecognizers>
-                        <Label Text="Despesa" Style="{StaticResource SegmentLabel}" />
-                    </Border>
+            <Grid ColumnDefinitions="*, 44" ColumnSpacing="4">
+                <Border AutomationId="EntryTypeToggle"
+                        Style="{StaticResource SegmentedControl}"
+                        IsEnabled="{Binding IsEditing, Converter={x:Static converters:InverseBoolConverter.Instance}}"
+                        Opacity="{Binding StructuralFieldsOpacity}">
+                    <Border.GestureRecognizers>
+                        <SwipeGestureRecognizer Direction="Right" Command="{Binding SelectIncomeCommand}" />
+                        <SwipeGestureRecognizer Direction="Left"  Command="{Binding SelectOutcomeCommand}" />
+                    </Border.GestureRecognizers>
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="3">
+                        <!-- Despesa: filled in red while selected, tappable otherwise -->
+                        <Border Grid.Column="0" Style="{StaticResource SegmentOption}" BackgroundColor="{StaticResource Outcome}"
+                                IsVisible="{Binding IsIncome, Converter={x:Static converters:InverseBoolConverter.Instance}}">
+                            <Label Text="Despesa" Style="{StaticResource SegmentLabel}" TextColor="White" FontAttributes="Bold" />
+                        </Border>
+                        <Border Grid.Column="0" AutomationId="SelectOutcomeButton" Style="{StaticResource SegmentOption}"
+                                IsVisible="{Binding IsIncome}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding SelectOutcomeCommand}" />
+                            </Border.GestureRecognizers>
+                            <Label Text="Despesa" Style="{StaticResource SegmentLabel}" />
+                        </Border>
 
-                    <!-- Receita: filled in green while selected, tappable otherwise -->
-                    <Border Grid.Column="1" Style="{StaticResource SegmentOption}" BackgroundColor="{StaticResource Income}"
-                            IsVisible="{Binding IsIncome}">
-                        <Label Text="Receita" Style="{StaticResource SegmentLabel}" TextColor="White" FontAttributes="Bold" />
-                    </Border>
-                    <Border Grid.Column="1" AutomationId="SelectIncomeButton" Style="{StaticResource SegmentOption}"
-                            IsVisible="{Binding IsIncome, Converter={x:Static converters:InverseBoolConverter.Instance}}">
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding SelectIncomeCommand}" />
-                        </Border.GestureRecognizers>
-                        <Label Text="Receita" Style="{StaticResource SegmentLabel}" />
-                    </Border>
-                </Grid>
-            </Border>
+                        <!-- Receita: filled in green while selected, tappable otherwise -->
+                        <Border Grid.Column="1" Style="{StaticResource SegmentOption}" BackgroundColor="{StaticResource Income}"
+                                IsVisible="{Binding IsIncome}">
+                            <Label Text="Receita" Style="{StaticResource SegmentLabel}" TextColor="White" FontAttributes="Bold" />
+                        </Border>
+                        <Border Grid.Column="1" AutomationId="SelectIncomeButton" Style="{StaticResource SegmentOption}"
+                                IsVisible="{Binding IsIncome, Converter={x:Static converters:InverseBoolConverter.Instance}}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding SelectIncomeCommand}" />
+                            </Border.GestureRecognizers>
+                            <Label Text="Receita" Style="{StaticResource SegmentLabel}" />
+                        </Border>
+                    </Grid>
+                </Border>
+                <ImageButton Grid.Column="1" AutomationId="EntryTypeHelpButton" Style="{StaticResource HelpButton}"
+                             CommandParameter="{x:Static models:EntryField.EntryType}" Clicked="OnHelpClicked"
+                             SemanticProperties.Description="Ajuda: despesa ou receita" />
+            </Grid>
 
             <!-- Recurrence: disabled when editing (structural field) -->
-            <VerticalStackLayout Spacing="0">
-                <Label Text="Recorrência" Style="{StaticResource FieldCaption}" />
-                <Picker AutomationId="RecurrencePicker"
-                        Title="Recorrência"
-                        ItemsSource="{Binding RecurrenceTypes}"
-                        ItemDisplayBinding="{Binding ., Converter={x:Static converters:RecurrenceTypeToLabelConverter.Instance}, x:DataType=models:RecurrenceType}"
-                        SelectedItem="{Binding SelectedRecurrence}"
-                        IsEnabled="{Binding IsEditing, Converter={x:Static converters:InverseBoolConverter.Instance}}"
-                        Opacity="{Binding StructuralFieldsOpacity}" />
-            </VerticalStackLayout>
+            <Grid ColumnDefinitions="*, 44" ColumnSpacing="4">
+                <VerticalStackLayout Spacing="0">
+                    <Label Text="Recorrência" Style="{StaticResource FieldCaption}" />
+                    <Picker AutomationId="RecurrencePicker"
+                            Title="Recorrência"
+                            ItemsSource="{Binding RecurrenceTypes}"
+                            ItemDisplayBinding="{Binding ., Converter={x:Static converters:RecurrenceTypeToLabelConverter.Instance}, x:DataType=models:RecurrenceType}"
+                            SelectedItem="{Binding SelectedRecurrence}"
+                            IsEnabled="{Binding IsEditing, Converter={x:Static converters:InverseBoolConverter.Instance}}"
+                            Opacity="{Binding StructuralFieldsOpacity}" />
+                </VerticalStackLayout>
+                <ImageButton Grid.Column="1" AutomationId="RecurrenceHelpButton" Style="{StaticResource HelpButton}"
+                             CommandParameter="{x:Static models:EntryField.Recurrence}" Clicked="OnHelpClicked"
+                             SemanticProperties.Description="Ajuda: recorrência" />
+            </Grid>
 
-            <VerticalStackLayout Spacing="0" IsVisible="{Binding IsInstallments}">
-                <Label Text="Nº de parcelas" Style="{StaticResource FieldCaption}" />
-                <Entry AutomationId="InstallmentsEntry"
-                       Placeholder="Nº de parcelas"
-                       Text="{Binding TotalInstallments}"
-                       Keyboard="Numeric" />
-            </VerticalStackLayout>
+            <Grid ColumnDefinitions="*, 44" ColumnSpacing="4" IsVisible="{Binding IsInstallments}">
+                <VerticalStackLayout Spacing="0">
+                    <Label Text="Nº de parcelas" Style="{StaticResource FieldCaption}" />
+                    <Entry AutomationId="InstallmentsEntry"
+                           Placeholder="Nº de parcelas"
+                           Text="{Binding TotalInstallments}"
+                           Keyboard="Numeric" />
+                </VerticalStackLayout>
+                <ImageButton Grid.Column="1" AutomationId="InstallmentsHelpButton" Style="{StaticResource HelpButton}"
+                             CommandParameter="{x:Static models:EntryField.Installments}" Clicked="OnHelpClicked"
+                             SemanticProperties.Description="Ajuda: número de parcelas" />
+            </Grid>
 
             <!-- A purchase that started in an earlier month: the installment that falls in this one sets its first month -->
-            <VerticalStackLayout Spacing="0" IsVisible="{Binding ShowsCurrentInstallment}">
-                <Label Text="Parcela atual" Style="{StaticResource FieldCaption}" />
-                <Entry AutomationId="CurrentInstallmentEntry"
-                       Placeholder="1"
-                       Text="{Binding CurrentInstallment}"
-                       Keyboard="Numeric" />
-                <Label AutomationId="CurrentInstallmentHintLabel"
-                       Text="{Binding CurrentInstallmentHint}"
-                       Style="{StaticResource Hint}" />
-            </VerticalStackLayout>
+            <Grid ColumnDefinitions="*, 44" ColumnSpacing="4" IsVisible="{Binding ShowsCurrentInstallment}">
+                <VerticalStackLayout Spacing="0">
+                    <Label Text="Parcela atual" Style="{StaticResource FieldCaption}" />
+                    <Entry AutomationId="CurrentInstallmentEntry"
+                           Placeholder="1"
+                           Text="{Binding CurrentInstallment}"
+                           Keyboard="Numeric" />
+                    <Label AutomationId="CurrentInstallmentHintLabel"
+                           Text="{Binding CurrentInstallmentHint}"
+                           Style="{StaticResource Hint}" />
+                </VerticalStackLayout>
+                <ImageButton Grid.Column="1" AutomationId="CurrentInstallmentHelpButton" Style="{StaticResource HelpButton}"
+                             CommandParameter="{x:Static models:EntryField.CurrentInstallment}" Clicked="OnHelpClicked"
+                             SemanticProperties.Description="Ajuda: parcela atual" />
+            </Grid>
 
             <!-- Annual (e.g. IPVA, IPTU): falls in this month every year, or in N consecutive months from it -->
-            <VerticalStackLayout Spacing="0" IsVisible="{Binding IsAnnual}">
-                <Label Text="Parcelas no ano" Style="{StaticResource FieldCaption}" />
-                <Entry AutomationId="AnnualInstallmentsEntry"
-                       Placeholder="1 (pagamento único)"
-                       Text="{Binding TotalInstallments}"
-                       Keyboard="Numeric" />
-                <Label AutomationId="AnnualHintLabel"
-                       Text="Começa neste mês e se repete todo ano, como IPVA e IPTU. Com parcelas, elas caem nos meses seguintes (até 12)."
-                       Style="{StaticResource Hint}" />
-            </VerticalStackLayout>
+            <Grid ColumnDefinitions="*, 44" ColumnSpacing="4" IsVisible="{Binding IsAnnual}">
+                <VerticalStackLayout Spacing="0">
+                    <Label Text="Parcelas no ano" Style="{StaticResource FieldCaption}" />
+                    <Entry AutomationId="AnnualInstallmentsEntry"
+                           Placeholder="1 (pagamento único)"
+                           Text="{Binding TotalInstallments}"
+                           Keyboard="Numeric" />
+                    <Label AutomationId="AnnualHintLabel"
+                           Text="Começa neste mês e se repete todo ano, como IPVA e IPTU. Com parcelas, elas caem nos meses seguintes (até 12)."
+                           Style="{StaticResource Hint}" />
+                </VerticalStackLayout>
+                <ImageButton Grid.Column="1" AutomationId="AnnualInstallmentsHelpButton" Style="{StaticResource HelpButton}"
+                             CommandParameter="{x:Static models:EntryField.AnnualInstallments}" Clicked="OnHelpClicked"
+                             SemanticProperties.Description="Ajuda: parcelas no ano" />
+            </Grid>
 
             <!-- Amount: only shown once the recurrence defines what the amount means -->
             <VerticalStackLayout Spacing="0" IsVisible="{Binding HasRecurrence}">
-                <Label Text="{Binding SelectedRecurrence, Converter={x:Static converters:RecurrenceTypeToAmountLabelConverter.Instance}}"
-                       Style="{StaticResource FieldCaption}" />
-                <Entry AutomationId="AmountEntry"
-                       Placeholder="{Binding SelectedRecurrence, Converter={x:Static converters:RecurrenceTypeToAmountLabelConverter.Instance}}"
-                       Keyboard="Numeric">
-                    <Entry.Behaviors>
-                        <behaviors:CurrencyMaskBehavior Value="{Binding Amount}" />
-                    </Entry.Behaviors>
-                </Entry>
-                <Label AutomationId="InstallmentsTotalLabel"
-                       Text="{Binding InstallmentsTotal, Converter={x:Static converters:MoneyConverter.Instance}, StringFormat='Total: {0}'}"
-                       Style="{StaticResource Hint}"
-                       IsVisible="{Binding InstallmentsTotal, Converter={x:Static converters:IsNotNullConverter.Instance}}" />
+                <Grid ColumnDefinitions="*, 44" ColumnSpacing="4">
+                    <VerticalStackLayout Grid.Column="0" Spacing="0">
+                        <Label Text="{Binding SelectedRecurrence, Converter={x:Static converters:RecurrenceTypeToAmountLabelConverter.Instance}}"
+                               Style="{StaticResource FieldCaption}" />
+                        <Entry AutomationId="AmountEntry"
+                               Placeholder="{Binding SelectedRecurrence, Converter={x:Static converters:RecurrenceTypeToAmountLabelConverter.Instance}}"
+                               Keyboard="Numeric">
+                            <Entry.Behaviors>
+                                <behaviors:CurrencyMaskBehavior Value="{Binding Amount}" />
+                            </Entry.Behaviors>
+                        </Entry>
+                        <Label AutomationId="InstallmentsTotalLabel"
+                               Text="{Binding InstallmentsTotal, Converter={x:Static converters:MoneyConverter.Instance}, StringFormat='Total: {0}'}"
+                               Style="{StaticResource Hint}"
+                               IsVisible="{Binding InstallmentsTotal, Converter={x:Static converters:IsNotNullConverter.Instance}}" />
+                    </VerticalStackLayout>
+                    <ImageButton Grid.Column="1" AutomationId="AmountHelpButton" Style="{StaticResource HelpButton}"
+                                 CommandParameter="{x:Static models:EntryField.Amount}" Clicked="OnHelpClicked"
+                                 SemanticProperties.Description="Ajuda: valor" />
+                </Grid>
 
                 <!-- Estimated: the amount changes every month (e.g. energy bill, supermarket). A credit card purchase has a known amount, charged at once -->
-                <Grid ColumnDefinitions="*, Auto" Margin="0,12,0,0"
+                <Grid ColumnDefinitions="*, Auto, 44" ColumnSpacing="4" Margin="0,12,0,0"
                       IsVisible="{Binding IsOnCreditCardBill, Converter={x:Static converters:InverseBoolConverter.Instance}}">
                     <VerticalStackLayout Grid.Column="0" VerticalOptions="Center">
                         <Label Text="Valor estimado" Style="{StaticResource RowTitle}" FontSize="14" />
@@ -152,10 +189,13 @@
                             AutomationId="EstimatedSwitch"
                             IsToggled="{Binding IsEstimated}"
                             VerticalOptions="Center" />
+                    <ImageButton Grid.Column="2" AutomationId="EstimatedHelpButton" Style="{StaticResource HelpButton}" VerticalOptions="Center"
+                                 CommandParameter="{x:Static models:EntryField.Estimated}" Clicked="OnHelpClicked"
+                                 SemanticProperties.Description="Ajuda: valor estimado" />
                 </Grid>
 
                 <!-- Partial payment: enables "Pagar parcial" for entries paid little by little (e.g. supermarket); a credit card purchase is paid with its bill -->
-                <Grid ColumnDefinitions="*, Auto" Margin="0,10,0,0"
+                <Grid ColumnDefinitions="*, Auto, 44" ColumnSpacing="4" Margin="0,10,0,0"
                       IsVisible="{Binding IsOnCreditCardBill, Converter={x:Static converters:InverseBoolConverter.Instance}}">
                     <VerticalStackLayout Grid.Column="0" VerticalOptions="Center">
                         <Label AutomationId="PartialPaymentSwitchLabel" Text="{Binding PartialPaymentLabel}" Style="{StaticResource RowTitle}" FontSize="14" />
@@ -165,43 +205,61 @@
                             AutomationId="PartialPaymentSwitch"
                             IsToggled="{Binding AllowsPartialPayment}"
                             VerticalOptions="Center" />
+                    <ImageButton Grid.Column="2" AutomationId="PartialPaymentHelpButton" Style="{StaticResource HelpButton}" VerticalOptions="Center"
+                                 CommandParameter="{x:Static models:EntryField.PartialPayment}" Clicked="OnHelpClicked"
+                                 SemanticProperties.Description="Ajuda: pagamento ou recebimento parcial" />
                 </Grid>
             </VerticalStackLayout>
 
             <!-- Account, card or voucher the entry is paid with ("Pago com") or received in ("Recebido em"); it comes first since a credit card decides the due date; hidden while there are none to pick -->
-            <VerticalStackLayout Spacing="0" IsVisible="{Binding HasPaymentSources}">
-                <Label AutomationId="PaymentSourcePickerLabel" Text="{Binding PaymentSourceLabel}" Style="{StaticResource FieldCaption}" />
-                <Picker AutomationId="PaymentSourcePicker"
-                        Title="{Binding PaymentSourceLabel}"
-                        ItemsSource="{Binding PaymentSourceOptions}"
-                        ItemDisplayBinding="{Binding Name, x:DataType=models:PaymentSource}"
-                        SelectedItem="{Binding SelectedPaymentSourceOption}" />
-                <Label AutomationId="ChooseSourceLaterHintLabel"
-                       Text="{Binding ChooseSourceLaterHint}"
-                       Style="{StaticResource Hint}"
-                       IsVisible="{Binding ShowsChooseSourceLaterHint}" />
-            </VerticalStackLayout>
+            <Grid ColumnDefinitions="*, 44" ColumnSpacing="4" IsVisible="{Binding HasPaymentSources}">
+                <VerticalStackLayout Spacing="0">
+                    <Label AutomationId="PaymentSourcePickerLabel" Text="{Binding PaymentSourceLabel}" Style="{StaticResource FieldCaption}" />
+                    <Picker AutomationId="PaymentSourcePicker"
+                            Title="{Binding PaymentSourceLabel}"
+                            ItemsSource="{Binding PaymentSourceOptions}"
+                            ItemDisplayBinding="{Binding Name, x:DataType=models:PaymentSource}"
+                            SelectedItem="{Binding SelectedPaymentSourceOption}" />
+                    <Label AutomationId="ChooseSourceLaterHintLabel"
+                           Text="{Binding ChooseSourceLaterHint}"
+                           Style="{StaticResource Hint}"
+                           IsVisible="{Binding ShowsChooseSourceLaterHint}" />
+                </VerticalStackLayout>
+                <ImageButton Grid.Column="1" AutomationId="PaymentSourceHelpButton" Style="{StaticResource HelpButton}"
+                             CommandParameter="{x:Static models:EntryField.PaymentSource}" Clicked="OnHelpClicked"
+                             SemanticProperties.Description="Ajuda: conta ou cartão" />
+            </Grid>
 
             <!-- Due day, repeated every month for recurrent and installment entries; outcomes paid with a credit card fall due with its bill -->
-            <VerticalStackLayout Spacing="0">
-                <Label Text="Vencimento" Style="{StaticResource FieldCaption}" />
-                <Picker AutomationId="DueDayPicker"
-                        Title="Vencimento"
-                        ItemsSource="{Binding DueDays}"
-                        ItemDisplayBinding="{Binding ., Converter={x:Static converters:DueDayToLabelConverter.Instance}, x:DataType=x:Int32}"
-                        SelectedItem="{Binding SelectedDueDay}"
-                        IsVisible="{Binding IsOnCreditCardBill, Converter={x:Static converters:InverseBoolConverter.Instance}}" />
-                <Label AutomationId="CreditCardBillDueHintLabel"
-                       Text="{Binding CreditCardBillDueHint}"
-                       FontSize="14"
-                       TextColor="{StaticResource Muted}"
-                       Padding="0,8"
-                       IsVisible="{Binding IsOnCreditCardBill}" />
-            </VerticalStackLayout>
+            <Grid ColumnDefinitions="*, 44" ColumnSpacing="4">
+                <VerticalStackLayout Spacing="0">
+                    <Label Text="Vencimento" Style="{StaticResource FieldCaption}" />
+                    <Picker AutomationId="DueDayPicker"
+                            Title="Vencimento"
+                            ItemsSource="{Binding DueDays}"
+                            ItemDisplayBinding="{Binding ., Converter={x:Static converters:DueDayToLabelConverter.Instance}, x:DataType=x:Int32}"
+                            SelectedItem="{Binding SelectedDueDay}"
+                            IsVisible="{Binding IsOnCreditCardBill, Converter={x:Static converters:InverseBoolConverter.Instance}}" />
+                    <Label AutomationId="CreditCardBillDueHintLabel"
+                           Text="{Binding CreditCardBillDueHint}"
+                           FontSize="14"
+                           TextColor="{StaticResource Muted}"
+                           Padding="0,8"
+                           IsVisible="{Binding IsOnCreditCardBill}" />
+                </VerticalStackLayout>
+                <ImageButton Grid.Column="1" AutomationId="DueDayHelpButton" Style="{StaticResource HelpButton}"
+                             CommandParameter="{x:Static models:EntryField.DueDay}" Clicked="OnHelpClicked"
+                             SemanticProperties.Description="Ajuda: vencimento" />
+            </Grid>
 
             <!-- Several categories can be picked: the first one picked is the main one (the row's icon) -->
             <VerticalStackLayout Spacing="4">
-                <Label Text="Categorias (escolha uma ou mais)" Style="{StaticResource FieldCaption}" />
+                <Grid ColumnDefinitions="*, 44" ColumnSpacing="4">
+                    <Label Text="Categorias (escolha uma ou mais)" Style="{StaticResource FieldCaption}" VerticalOptions="Center" />
+                    <ImageButton Grid.Column="1" AutomationId="CategoriesHelpButton" Style="{StaticResource HelpButton}"
+                                 CommandParameter="{x:Static models:EntryField.Categories}" Clicked="OnHelpClicked"
+                                 SemanticProperties.Description="Ajuda: categorias" />
+                </Grid>
                 <FlexLayout AutomationId="CategoryChips"
                             Wrap="Wrap"
                             BindableLayout.ItemsSource="{Binding Categories}">
@@ -266,11 +324,17 @@
                     Padding="14,12"
                     IsVisible="{Binding ShowsMonthPayments}">
                 <VerticalStackLayout Spacing="10">
-                    <Label AutomationId="PaymentsHeaderLabel"
-                           Text="{Binding PaymentsHeader}"
-                           Style="{StaticResource RowTitle}"
-                           FontSize="16"
-                           TextColor="{StaticResource Primary}" />
+                    <Grid ColumnDefinitions="*, 44" ColumnSpacing="4">
+                        <Label AutomationId="PaymentsHeaderLabel"
+                               Text="{Binding PaymentsHeader}"
+                               Style="{StaticResource RowTitle}"
+                               FontSize="16"
+                               TextColor="{StaticResource Primary}"
+                               VerticalOptions="Center" />
+                        <ImageButton Grid.Column="1" AutomationId="MonthPaymentsHelpButton" Style="{StaticResource HelpButton}"
+                                     CommandParameter="{x:Static models:EntryField.MonthPayments}" Clicked="OnHelpClicked"
+                                     SemanticProperties.Description="Ajuda: pagamentos ou recebimentos neste mês" />
+                    </Grid>
 
                     <VerticalStackLayout Spacing="4">
                         <Label AutomationId="PaymentsProgressLabel" FontSize="13" TextColor="{StaticResource Ink}">
@@ -346,16 +410,21 @@
                            Style="{StaticResource Hint}"
                            IsVisible="{Binding ShowsNoPaymentsHint}" />
 
-                    <VerticalStackLayout Spacing="0" IsVisible="{Binding ShowsPaidAmount}">
-                        <Label AutomationId="PaidAmountLabel" Text="{Binding PaidAmountLabel}" Style="{StaticResource FieldCaption}" />
-                        <Entry AutomationId="PaidAmountEntry"
-                               Placeholder="{Binding PaidAmountLabel}"
-                               Keyboard="Numeric">
-                            <Entry.Behaviors>
-                                <behaviors:CurrencyMaskBehavior Value="{Binding PaidAmount}" />
-                            </Entry.Behaviors>
-                        </Entry>
-                    </VerticalStackLayout>
+                    <Grid ColumnDefinitions="*, 44" ColumnSpacing="4" IsVisible="{Binding ShowsPaidAmount}">
+                        <VerticalStackLayout Spacing="0">
+                            <Label AutomationId="PaidAmountLabel" Text="{Binding PaidAmountLabel}" Style="{StaticResource FieldCaption}" />
+                            <Entry AutomationId="PaidAmountEntry"
+                                   Placeholder="{Binding PaidAmountLabel}"
+                                   Keyboard="Numeric">
+                                <Entry.Behaviors>
+                                    <behaviors:CurrencyMaskBehavior Value="{Binding PaidAmount}" />
+                                </Entry.Behaviors>
+                            </Entry>
+                        </VerticalStackLayout>
+                        <ImageButton Grid.Column="1" AutomationId="PaidAmountHelpButton" Style="{StaticResource HelpButton}"
+                                     CommandParameter="{x:Static models:EntryField.PaidAmount}" Clicked="OnHelpClicked"
+                                     SemanticProperties.Description="Ajuda: valor já pago ou recebido" />
+                    </Grid>
                 </VerticalStackLayout>
             </Border>
 

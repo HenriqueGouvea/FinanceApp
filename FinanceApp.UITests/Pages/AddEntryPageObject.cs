@@ -72,6 +72,19 @@ public class AddEntryPageObject
         return this;
     }
 
+    public bool IsDescriptionFocusedWithKeyboard =>
+        _session.Driver.IsKeyboardShown() && _session.WaitForVisible(DescriptionEntry).GetAttribute("focused") == "true";
+
+    /// <summary>
+    /// Taps the "?" of a field, named as in the app's EntryField (e.g. "Recurrence").
+    /// </summary>
+    public FieldHelpPopupObject OpenHelp(string field)
+    {
+        _session.HideKeyboardIfShown();
+        _session.ScrollToAndTap($"{field}HelpButton");
+        return new FieldHelpPopupObject(_session).WaitUntilOpen();
+    }
+
     public string AmountText => _session.WaitForVisible(AmountEntry).Text;
 
     public string RecurrenceText => _session.WaitForVisible(RecurrencePicker).Text;

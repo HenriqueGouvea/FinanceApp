@@ -356,6 +356,11 @@ public partial class AddEntryViewModel : ObservableObject
             : $"{(IsIncome ? "Recebido em" : "Pago com")} {label}";
     }
 
+    /// <summary>
+    /// What the field's "?" button explains, in the words that fit the entry as it is filled in now.
+    /// </summary>
+    public FieldHelp HelpFor(EntryField field) => EntryFieldHelp.For(field, EntryType, SelectedRecurrence);
+
     [RelayCommand]
     void DeletePayment(PaymentItem payment)
     {

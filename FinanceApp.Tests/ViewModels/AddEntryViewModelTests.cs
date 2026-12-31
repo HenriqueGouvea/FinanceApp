@@ -1611,4 +1611,16 @@ public class AddEntryViewModelTests
         EntryType = FinancialEntryType.Outcome,
         Recurrence = RecurrenceType.Recurrent
     };
+
+    // --- HelpFor ---
+
+    [Fact]
+    public void HelpFor_FollowsTheTypeAndRecurrencePicked()
+    {
+        _vm.SelectIncomeCommand.Execute(null);
+        _vm.SelectedRecurrence = RecurrenceType.Installments;
+
+        _vm.HelpFor(EntryField.PaymentSource).Title.Should().Be("Recebido em");
+        _vm.HelpFor(EntryField.Amount).Title.Should().Be("Valor de cada parcela");
+    }
 }
