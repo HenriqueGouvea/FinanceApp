@@ -48,7 +48,7 @@ public sealed class SettingsTests : E2ETestBase
 
         using (new AssertionScope())
         {
-            about.VersionText.Should().MatchRegex(@"^Versão \d+\.\d+\.\d+ \(\d+\)$");
+            about.VersionText.Should().MatchRegex(@"^Versão \d+\.\d+\.\d+$");
             about.AreLinksVisible.Should().BeTrue();
             about.ContactText.Should().Be(AppLabels.DeveloperContact);
         }

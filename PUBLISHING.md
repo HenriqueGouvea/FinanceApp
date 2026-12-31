@@ -199,6 +199,8 @@ before they get attached, and gets the app bad reviews in a crowded category.
 | Export / import a local backup file | ✔ | ✔ |
 | No ads | | ✔ |
 | Advanced reports (charts by category and period, Phase 4) | Current month only | ✔ every period |
+| Choosing the main currency (Phase 3) | ✔ | ✔ |
+| A second currency: accounts, entries, exchange rates, reports (Phase 3; not final, see the roadmap) | | ✔ |
 | Attachments (proof of payment, Phase 3) | | ✔ |
 | Due date reminders (push in Phase 3, email in Phase 4) | Push | Push + email |
 | Cloud backup, sync between devices, web app (Phase 4) | | ✔ |

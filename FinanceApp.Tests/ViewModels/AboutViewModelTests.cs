@@ -27,9 +27,9 @@ public class AboutViewModelTests
     }
 
     [Fact]
-    public void VersionText_ShowsVersionNameAndBuildNumber()
+    public void VersionText_ShowsVersionNameWithoutBuildNumber()
     {
-        _vm.VersionText.Should().Be("Versão 1.2.0 (12)");
+        _vm.VersionText.Should().Be("Versão 1.2.0");
     }
 
     [Fact]
