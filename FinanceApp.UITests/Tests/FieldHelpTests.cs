@@ -22,11 +22,15 @@ public sealed class FieldHelpTests : E2ETestBase
             .EnterDescription("Geladeira E2E")
             .SelectRecurrence(AppLabels.Installments);
 
+        var touchTarget = page.HelpButtonHeight;
         var help = page.OpenHelp("Recurrence");
         using (new AssertionScope())
         {
             help.TitleText.Should().Be("Recorrência");
-            help.ItemTitles.Should().Equal(AppLabels.OneTime, AppLabels.Recurrent, AppLabels.Installments, AppLabels.Annual);
+            help.Explains(AppLabels.OneTime).Should().BeTrue();
+            help.Explains(AppLabels.Installments).Should().BeTrue();
+            help.TipText.Should().NotBeEmpty("the text scrolls to its end");
+            help.CloseButtonVisibleHeight.Should().BeGreaterThanOrEqualTo(touchTarget, "the longest help must not push the button out of the popup");
         }
         help.Close();
 

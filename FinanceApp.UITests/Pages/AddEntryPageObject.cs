@@ -76,6 +76,11 @@ public class AddEntryPageObject
         _session.Driver.IsKeyboardShown() && _session.WaitForVisible(DescriptionEntry).GetAttribute("focused") == "true";
 
     /// <summary>
+    /// The height of a "?" button: the app's minimum touch target, which every button has.
+    /// </summary>
+    public int HelpButtonHeight => _session.WaitForVisible(AppSession.AutomationId("DescriptionHelpButton")).Size.Height;
+
+    /// <summary>
     /// Taps the "?" of a field, named as in the app's EntryField (e.g. "Recurrence").
     /// </summary>
     public FieldHelpPopupObject OpenHelp(string field)

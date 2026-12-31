@@ -9,7 +9,8 @@ namespace FinanceApp.UITests.Pages;
 public class FieldHelpPopupObject
 {
     private static readonly By Title = AppSession.AutomationId("FieldHelpTitleLabel");
-    private static readonly By ItemTitle = AppSession.AutomationId("FieldHelpItemTitleLabel");
+    private const string ItemTitleId = "FieldHelpItemTitleLabel";
+    private const string TipId = "FieldHelpTipLabel";
     private static readonly By CloseButton = AppSession.AutomationId("CloseFieldHelpButton");
 
     private readonly AppSession _session;
@@ -28,9 +29,19 @@ public class FieldHelpPopupObject
     public string TitleText => _session.WaitForVisible(Title).Text;
 
     /// <summary>
-    /// The options explained, read while scrolling since they can outgrow a small screen.
+    /// Whether an option is explained, scrolling the text to it: it can outgrow a small screen.
     /// </summary>
-    public IReadOnlyList<string> ItemTitles => _session.TextsWhileScrollingDown(ItemTitle);
+    public bool Explains(string option) => _session.TryScrollToTextEnding(ItemTitleId, option) is not null;
+
+    /// <summary>
+    /// The tip, the last thing in the popup, scrolled into view.
+    /// </summary>
+    public string TipText => _session.ScrollTo(TipId).Text;
+
+    /// <summary>
+    /// The height of the part of "Entendi" on screen: less than the button's own when the popup's edge cuts it.
+    /// </summary>
+    public int CloseButtonVisibleHeight => _session.WaitForVisible(CloseButton).Size.Height;
 
     public void Close()
     {
