@@ -254,8 +254,9 @@ iOS changes four of the planned tasks. A short note was added to each of them in
 - **Sign in / login:** an app offering Google sign-in must also offer **Sign in with Apple** or a similar
   privacy-focused option (App Review Guideline 4.8). Apps with accounts must also let users **delete the account
   from inside the app** (Guideline 5.1.1(v)).
-- **Due date notifications:** push notifications on iOS go through Apple's **APNs** (an APNs key in the developer
-  account and the "Push Notifications" capability). Local reminders scheduled on the phone don't need it.
+- **Due date notifications:** push notifications sent by a server on iOS go through Apple's **APNs** (an APNs key in the developer
+  account and the "Push Notifications" capability). The reminders planned in the roadmap's
+  Phase 3 are local, scheduled on the phone, and don't need it.
 
 ## 9. Recommended order and tasks created
 

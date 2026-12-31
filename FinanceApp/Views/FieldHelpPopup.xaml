@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- What a field's "?" button opens: the field in plain words, its options with examples and a tip -->
+<toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:toolkit="clr-namespace:CommunityToolkit.Maui.Views;assembly=CommunityToolkit.Maui"
+               xmlns:vm="clr-namespace:FinanceApp.ViewModels"
+               xmlns:models="clr-namespace:FinanceApp.Models"
+               x:Class="FinanceApp.Views.FieldHelpPopup"
+               x:DataType="vm:FieldHelpViewModel"
+               Padding="0">
+
+    <Border Style="{StaticResource PopupCard}" WidthRequest="310">
+        <VerticalStackLayout Spacing="14">
+            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="12">
+                <Border Grid.Column="0"
+                        BackgroundColor="{StaticResource Secondary}"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 20"
+                        WidthRequest="40"
+                        HeightRequest="40"
+                        VerticalOptions="Center">
+                    <Label Text="{Binding Help.Icon}"
+                           FontSize="18"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"
+                           AutomationProperties.IsInAccessibleTree="False" />
+                </Border>
+                <Label Grid.Column="1"
+                       AutomationId="FieldHelpTitleLabel"
+                       Text="{Binding Help.Title}"
+                       Style="{StaticResource PopupTitle}"
+                       HorizontalOptions="Start"
+                       VerticalOptions="Center"
+                       SemanticProperties.HeadingLevel="Level1" />
+            </Grid>
+
+            <!-- Only the text scrolls (a small screen, a large system font): "Entendi" is always at hand -->
+            <ScrollView x:Name="HelpScroll">
+                <VerticalStackLayout Spacing="10">
+                    <Label AutomationId="FieldHelpSummaryLabel" Text="{Binding Help.Summary}" FontSize="15" />
+
+                    <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Help.Items}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:FieldHelpItem">
+                                <Border BackgroundColor="{StaticResource AppBackground}"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12"
+                                        Padding="12,10">
+                                    <Grid ColumnDefinitions="24, *" ColumnSpacing="8">
+                                        <Label Grid.Column="0"
+                                               Text="{Binding Icon}"
+                                               FontSize="16"
+                                               VerticalOptions="Start"
+                                               AutomationProperties.IsInAccessibleTree="False" />
+                                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                            <Label AutomationId="FieldHelpItemTitleLabel" Text="{Binding Title}" Style="{StaticResource RowTitle}" FontSize="14" />
+                                            <Label Text="{Binding Text}" FontSize="13" TextColor="{StaticResource Muted}" />
+                                        </VerticalStackLayout>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+
+                    <!-- Amber side bar, so the tip reads apart from the options -->
+                    <Grid ColumnDefinitions="3, *" ColumnSpacing="10" IsVisible="{Binding Help.HasTip}">
+                        <BoxView Grid.Column="0" Color="{StaticResource Accent}" CornerRadius="1.5" />
+                        <Label Grid.Column="1" AutomationId="FieldHelpTipLabel" Text="{Binding Help.Tip}" FontSize="13" />
+                    </Grid>
+                </VerticalStackLayout>
+            </ScrollView>
+
+            <Button AutomationId="CloseFieldHelpButton" Text="Entendi" Clicked="OnCloseClicked" />
+        </VerticalStackLayout>
+    </Border>
+</toolkit:Popup>

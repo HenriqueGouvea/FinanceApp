@@ -218,6 +218,17 @@
         <Setter Property="TextColor" Value="{StaticResource Muted}" />
     </Style>
 
+    <!-- The round "?" at the right of a field, which explains it: a 24 icon inside a 44 touch target -->
+    <Style x:Key="HelpButton" TargetType="ImageButton">
+        <Setter Property="Source" Value="help.png" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="Padding" Value="10" />
+        <Setter Property="WidthRequest" Value="44" />
+        <Setter Property="HeightRequest" Value="44" />
+        <Setter Property="HorizontalOptions" Value="End" />
+        <Setter Property="VerticalOptions" Value="Start" />
+    </Style>
+
     <!-- Bold title of a switch or settings row -->
     <Style x:Key="RowTitle" TargetType="Label">
         <Setter Property="FontSize" Value="15" />

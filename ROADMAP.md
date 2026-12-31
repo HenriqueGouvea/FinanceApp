@@ -76,9 +76,71 @@ Back to the [README](README.md).
 - [x] **Wizard's misaligned fields:** In the setup wizard, a caption that wrapped onto two lines ("Pagamento (restante do salário)") pushed its field below the one beside it. Fields side by side now line up at the bottom (`FieldColumn` style), in every row of the wizard and in the partial payment popup.
 - [x] **Several categories in the report:** In "Relatórios", tapping categories (rows, legend, slices or columns) now adds them to the selection: the list under the report shows the entries of all of them and their sum, counting once an entry that is in more than one. The picked ones are ticked and the rest of the chart fades. Entries could already have several categories; the entry page's caption now says so ("Categorias (escolha uma ou mais)").
 - [x] **Confirming an estimated amount:** "Pagar"/"Receber" on an entry with an estimated amount asks for the actual one, starting on the estimate. It becomes that month's amount (the entry and the other months keep the estimate), and "Pendente" brings the estimate back. After partial payments it is the month's total, which can't be below what was already paid.
+- [x] **Help on every field of an entry:** Words like "receita", "recorrência" or "valor estimado" aren't obvious to everyone, least of all to those who skip the wizard. Every field of the entry page now has a round "?" at its right. It opens a popup that says what the field is for in plain words, explains each option with everyday examples ("Parcelada: geladeira em 10x") and gives a tip, closed with "Entendi". The words follow the entry: "Pago com" for an expense and "Recebido em" for an income, and the amount's help follows the recurrence picked. Fields locked when editing have it too, and say why they can't change. Chosen over bubbles beside the field, which don't fit four options on a small screen and cover the form. The texts are in `EntryFieldHelp`.
 - [x] **Crash scrolling over the report's chart:** Found by the E2E tests: a scroll that started on the pie or columns in "Relatórios" could close the app (`IndexOutOfRangeException` in MAUI's `PlatformTouchGraphicsView`). `CategoryChart` now draws on a `GraphicsView` that takes no touches, and its container handles the taps. Any other `GraphicsView` must be `InputTransparent` too, as `PaymentProgressBar` already was.
 
-### Phase 3: Multiplatform, login and advanced features
+### Phase 3: Multi-currency, reminders and attachments
+Everything here works on the phone alone, with no account or server, so it comes before the backend (Phase 4).
+
+#### Life in more than one currency
+
+**Who it is for:** people who live in Brazil and are paid from abroad (remote workers, freelancers), Brazilians living abroad who still have bills or family in Brazil, and anyone with an account in another currency (Wise, Nomad, a local bank).
+
+**Pains it solves:**
+
+| Pain today | With this feature |
+|---|---|
+| The app only knows R$, so a salary in dollars is converted by hand every month. | The entry is saved as US$ 3.000,00 and the app shows what it is worth in R$. |
+| The planned value in R$ goes stale as the rate moves, and nobody knows how much of the month is at risk. | Pending amounts follow the latest rate; paid ones keep the rate they were paid at. |
+| Bank, Wise and local accounts are added up in the head. | "Contas e cartões" shows each balance in its own currency, and one total in the main currency. |
+| Money sent between one's own accounts looks like an expense and an income, which inflates both totals. | A transfer moves money between accounts and stays out of income and expenses. Only its cost (fee, IOF, spread) is an expense. |
+| Nobody sees what the exchange really cost. | Each transfer shows the rate obtained against the reference rate, and the difference in R$. |
+
+**How it would work (proposal):**
+- **One main currency**, R$ by default, chosen in "Configurações" and in the setup wizard. Every total, chart and the balance are in it. Someone living in Portugal picks €.
+- **Each account, card or voucher has a currency**, and an entry takes the one of its account. An entry without an account can pick a currency itself. Both show the main currency until another one is turned on, so someone who only uses R$ sees nothing new.
+- **Rows show both values:** "US$ 3.000,00" and, smaller, "≈ R$ 17.015,00". "≈" means the rate can still change.
+- **Rates:** the latest one is fetched from a free source at most once a day and kept on the phone, so the app still works offline ("Cotação de 28/12"). The user can always type a rate, for one payment or for a whole month.
+- **Paying fixes the rate:** "Pagar"/"Receber" asks for the amount that actually left or arrived in the account, starting on the converted one. The month keeps that rate, so past months never change when the dollar does.
+
+**Where the rates come from** (both checked on 2026-12-30, with no key and no cost):
+
+| Source | Good for | Limits |
+|---|---|---|
+| Banco Central, PTAX (Olinda API) | The official R$ reference; no key needed in our test. | 10 currencies (USD, EUR, GBP, CAD, AUD, CHF, JPY, DKK, NOK, SEK), business days only, always against R$. |
+| [Frankfurter](https://frankfurter.dev/) | Pairs without R$ (€ → £). Open source, can be self-hosted. | Rate limited, and no uptime guarantee. |
+
+Recommended: PTAX first, Frankfurter for the other pairs, and the last saved rate when both fail. Both are *reference* rates: banks and cards charge more, which is why the user confirms the actual amount.
+
+**Costs and risks:**
+- **Money:** nothing per month with these sources. A paid rate API or our own server isn't needed at this size.
+- **Work:** the largest change since the first version. Every amount assumes R$ today (`MoneyConverter`, `CurrencyMaskBehavior`, every total in `MonthContent`, the reports, credit card bills and limits), and the database and the backup format gain columns (`DataBackup.CurrentVersion` goes up). The tasks below are split so that each one can ship alone.
+- **Privacy:** the app would make its first network call. It sends only the currency code and dates, never amounts, but the server sees the phone's IP address. The privacy policy, the store text ("funciona offline") and the Data safety answers must be reviewed before it ships. Rates are only fetched once a second currency is on.
+- **Taxes:** IOF changes by decree (sources from 2026 report 3.5% on international cards and 0.38% on money coming in; check the decree when building this). So the app never hard-codes it: the user types the cost, or a percentage they can edit. The app keeps records and isn't tax advice.
+
+**Tasks, in order:**
+- [ ] **Add currency options:** (moved from "Multilanguage support") The base of the others. A `Currency` (code, symbol, decimal places) for BRL, USD, EUR and GBP, with more added as data and not code. "Moeda principal" in "Configurações" and the wizard. `MoneyConverter` and the amount mask take a currency (the yen has no cents). Changing the main currency later doesn't convert what was typed: the app says so and asks first.
+- [ ] **Accounts and entries in another currency:** A currency on each account and entry, both values on the row, balances in "Contas e cartões" and the menu footer in their own currency plus a total. Rates typed by hand at this point, so it ships with no network call.
+- [ ] **Automatic exchange rates:** The sources above, cached per day, with the date of the rate always visible and the offline fallback. Goes out together with the privacy policy update.
+- [ ] **The rate of each payment:** "Pagar"/"Receber" and partial payments confirm the actual amount and store the rate with the month or the payment. Paid months stop following the market.
+- [ ] **Transfers between accounts:** From one account to another, in the same or in different currencies, with the fee, the IOF and the rate obtained. Updates both balances and counts only the cost as an expense. Useful with a single currency too (checking to savings).
+- [ ] **Credit card purchases in another currency:** A purchase of US$ 50,00 on a card billed in R$ is an estimate until the bill closes, then confirmed with the amount on the bill, IOF included.
+- [ ] **Multi-currency report:** In "Relatórios", income and expenses by currency, and what exchanging money cost in the year.
+
+**Ideas for later, not planned:** a "what if the dollar goes to R$ 5,00?" simulator for the month, a rate alert ("avise quando o dólar passar de R$ 6,00", with the reminders below), a yearly export of income from abroad with each month's rate, to hand to an accountant, and splitting a month between two countries.
+
+**To decide before starting:** whether the first version includes transfers (recommended: yes, the totals are wrong without them for this audience), and what is free or paid (suggestion: a second currency is free; the report and the yearly export are "Mensal+").
+
+#### Reminders and attachments
+- [ ] **Push reminders for chosen entries:** Off by default, and turned on entry by entry: a "Lembrar de pagar" ("Lembrar de receber") switch on the entry page, shown once it has a due day, with when to remind ("No dia", "1 dia antes", "3 dias antes") and the time (9:00 by default).
+  - **What it says:** "Aluguel vence amanhã". The amount is left out by default, since it shows on the lock screen. Tapping it opens the app (after the PIN) on the entry's month; "Já paguei" on the notification is a possible second step.
+  - **When it stays quiet:** the month is already paid, skipped or deleted. An entry on a credit card has no due day of its own, so the reminder is set on the card, once for the bill.
+  - **How:** notifications scheduled on the phone itself. No server, no cost, works offline, and nothing leaves the phone. An inexact alarm is enough (it can arrive some minutes late), so Android's special exact alarm permission isn't needed. They are scheduled again after a restart, an edit, an import or a wipe.
+  - **Permission:** Android 13+ asks the user to allow notifications. The app asks only when the first reminder is turned on, and if it is refused, explains how to allow it in the system settings. "Configurações" lists the entries with reminders and has one switch to pause them all.
+  - **Watch out for:** some phones' battery saving delays or blocks alarms, so test on the real Samsung phones. The privacy policy gets a line about the new permission.
+- [ ] **Add attachment file to the entry:** the user should be able to attach one file (jpg, png, pdf) to an entry as a proof of payment. This file should be kept on the user's device.
+
+### Phase 4: Multiplatform, login and advanced features
 - [ ] **Ads (AdMob):** After deciding whether v1.0 has ads. An adaptive banner after the lists on "Início" and banners on the secondary pages, never on the PIN, setup, entry page or popups, and no interstitials. Google's UMP consent form, with non-personalized ads for those who decline, and "Privacidade e anúncios" in "Configurações". Update the privacy policy and Data safety form. See PUBLISHING.md §8. On iOS, also Apple's App Tracking Transparency prompt and `SKAdNetworkItems` (IOS.md §8).
 - [ ] **Premium tier and billing:** After v1.0 feedback. Google Play Billing, starting with a one-time "Remover anúncios", then the "Mensal+" subscription once reports, attachments or sync exist. Purchases restored on a new phone. See PUBLISHING.md §9. On iOS, purchases must use StoreKit (IOS.md §8).
 - [ ] **Start and document the new backend API:** Create the new repository for the new API to serve the APP, adding CLAUDE.md file so that it follows the same patterns used here, CI/CD configuration, using .NET 10, EF Core, Minimal APIs, JWT, OpenAPI.
@@ -89,23 +151,21 @@ Back to the [README](README.md).
 - [ ] **Investigate communication and synchronization strategy between the mobile app and the API:**It should call the API as less as possible but, in the other hand, it should show the data as updated as possible, storing the data strategically on the mobile app.
 - [ ] **Implement the synchronization between the mobile app and the API**
 - [ ] **Add the new repository with the web app:**The client should be able to open the application in the web application too, for those who prefer to manager their finances on the laptop.
-- [ ] **Due date notifications:**Add the possibility to add reminders using push notifications, email and within the app with a bell on top right. On iOS, push goes through APNs (IOS.md §8).
+- [ ] **Due date notifications by email and other channels:** Reminders beyond the phone's own push notifications, which are in Phase 3 ("Push reminders for chosen entries"). By email, for users with an account: one message a day at most, with everything about to fall due, an unsubscribe link and only for the entries (or the channel) the user chose. Inside the app, a bell on the top right listing what is due soon or late, which needs no server. WhatsApp or Telegram can be looked at later: they charge per message or need a bot. Email needs the backend, a sending service (a cost per volume) and consent under the LGPD.
 - [ ] **Advanced Reporting:** Charts and insights by category and period.
 - [ ] **Smart supermarket list:**to be defined.
-- [ ] **Add attachment file to the entry:**the user should be able to attach one file (jpg, png, pdf) to an entry as a proof of payment. This file should be kept on the user's device.
 - [ ] **Add custom recurrency type:**for example, each 1 week, each 2 weeks, each 3 months, etc. It should be totally open to the user.
 - [ ] **Configuration options:** The user should be able to configure some things on the app, like: the summary he wants to make visible as default (receitas, despesas e balanços; pago e a pager; recebido e a receber; payment source balances).
 
-### Phase 4: Bank integrations
+### Phase 5: Bank integrations
 - [ ] **Banco Inter:**Integrate with Banco Inter API to check the balance and transactions
 - [ ] **Banco Inter reacts:**Update the app data according to data comming from the Banco Inter API
 
-### Phase 5: iOS version
+### Phase 6: iOS version
 - [ ] **iOS platform adaptation:** IOS.md §3. The UIScene lifecycle and MAUI 10.0.110+ (required by Xcode 27). Face ID (`LocalAuthentication`, `NSFaceIDUsageDescription`). Clear the Keychain on the first start after a reinstall, since the PIN survives uninstalling on iOS, and give "Esqueci o PIN" an iOS text. Cover the app in the app switcher. The `Info.plist` keys (pt-BR, portrait, iPhone only, encryption, `mailto`) and the privacy manifest's `UserDefaults` reason. A "Concluído" bar on numeric keyboards, the field underline, the summary swipe and safe areas. A full pass over every screen in the Simulator.
 - [ ] **iOS build and release pipeline:** IOS.md §5. An iOS build job in CI on the `xcode-27` runner. A release workflow that signs the IPA (distribution certificate, App Store profile) and uploads it to TestFlight with an App Store Connect API key, on the same `v*` tags as Android. `RELEASING-IOS.md` with the owner's steps.
 - [ ] **iOS store presence:** IOS.md §6–7. The privacy policy and terms cover both platforms (Keychain, Face ID, iCloud backup). A `/suporte/` page, which the App Store requires. The pt-BR App Store texts and 6.9" iPhone screenshots in `fastlane/`. The App Privacy ("Data Not Collected") and age rating answers. The first TestFlight build and App Review.
 - [ ] **iOS E2E smoke tests:** IOS.md §4. After the first iOS release, port the smoke set to Appium's XCUITest driver on the Simulator, run on a macOS runner on pull requests.
 
-### Phase 6: Multilanguage support
+### Phase 7: Multilanguage support
 - [ ] **Add translation and locale resourse strings**: PT-BR, PT-PT, EN-US
-- [ ] **Add currency options**: BRL, Dolars, Euros, GBP
